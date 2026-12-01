@@ -94,16 +94,16 @@
 - `snapResize(handle: HandleId, start: Box, box: Box, grid, zoom): Box` nimmt das Ergebnis von `resizeBox` und lässt die **bewegten** Kanten einrasten.
   - Balken: die bewegte Kante.
   - Ecke bei „hart": beide bewegten Kanten.
-  - Ecke bei „magnetisch": nur die führende Achse (die mit der größeren relativen Änderung), die andere Achse proportional neu berechnet.
+  - Ecke bei „magnetisch": die bewegte Kante, die näher an einer Linie liegt; die andere Achse proportional neu berechnet (umgesetzt so statt „führende Achse", siehe Spec).
   - Danach gelten wieder 1..`MAX_SIZE` und die feste Gegenseite.
 
-- [ ] **Step 1: Tests schreiben:**
+- [x] **Step 1: Tests schreiben:**
   - `snapMove` hart mit und ohne Versatz, mit negativer Position und mit einer Auswahl, die größer als eine Kachel ist.
   - Magnetisch: Schwelle bei Zoom 1 (10 px) und bei Zoom 10 (1 px), knapp innerhalb und knapp außerhalb; die rechte Kante gewinnt, wenn sie näher ist.
   - „aus" und `on = false` liefern die Rohposition.
   - `snapRect` hart: Ziehen innerhalb einer Kachel ergibt genau diese Kachel; über zwei Kacheln ergibt beide; Ziehen nach links oben (vertauschte Ecken) funktioniert.
   - `snapResize`: Balken `e` rastet auf eine Kachellinie, die Gegenkante bleibt; Ecke `se` hart ergibt Breite und Höhe als Kachelvielfache; Ecke magnetisch hält das Seitenverhältnis; die Mindestgröße 1 und die Obergrenze 128 bleiben bestehen.
-- [ ] **Step 2:** FAIL. **Step 3:** Implementieren. **Step 4:** PASS + Typprüfung. **Step 5:** Commit `feat: Einrasten an Kachellinien (Geometrie)`.
+- [x] **Step 2:** FAIL. **Step 3:** Implementieren. **Step 4:** PASS + Typprüfung. **Step 5:** Commit `feat: Einrasten an Kachellinien (Geometrie)`.
 
 ### Task 5: Verschieben und Rechteck mit Einrasten
 
