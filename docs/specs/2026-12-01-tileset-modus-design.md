@@ -1,6 +1,6 @@
 # Tileset-Modus – Design (Entwurf)
 
-Stand: 2026-12-01 · Status: **Entwurf, Grundsatzfragen geklärt** · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
+Stand: 2026-12-01 · Status: **abgestimmt** · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
 
 ## Ziel
 
@@ -15,7 +15,7 @@ Entschieden (vom Nutzer):
 
 Ebenfalls entschieden (zweite Runde):
 
-- Die vier Übergangs-Varianten laufen über **eine** gemeinsame Ansicht, die **Kachel-Werkbank**, sofern der Platz reicht. Sonst sind sie über ein **Kontextmenü** erreichbar (Deutung des Planers, siehe Abschnitt 4).
+- Die vier Übergangs-Varianten laufen über **eine** gemeinsame Ansicht, die **Kachel-Werkbank**, sofern der Platz reicht. Sonst sind sie über ein **Kontextmenü** erreichbar (vom Nutzer bestätigt, siehe Abschnitt 4).
 - Ein **Tipp auf eine leere (ganz transparente) Kachel** oder außerhalb des Bildes hebt die Auswahl auf; ein Tipp auf eine Kachel mit Inhalt wählt sie.
 - **Stempeln durch Ziehen** wird als Versuch umgesetzt und am Gerät erprobt; es bleibt nur, wenn es sich bewährt.
 - **Einrasten beim Skalieren** über die Griffe gehört zu Phase 2.
@@ -66,7 +66,7 @@ Gilt nur, wenn das Kachel-Raster an ist und `snap ≠ 'off'`.
 ## 3. Kopieren von Einzelbereichen
 
 - **Tippen wählt Kachel:** Bei der Rechteck-Auswahl und aktivem Kachel-Raster wählt ein Tipp (unter der Tippschwelle) die ganze Kachel unter dem Finger aus, auf das Bild begrenzt. Der Modus gilt wie gewohnt: „Neu" ersetzt, „+" fügt Kacheln hinzu, „−" zieht ab. So lassen sich mehrere, auch nicht zusammenhängende Kacheln wählen.
-  - **Abwählen** (entschieden): Ein Tipp auf eine Kachel ohne deckende Pixel (in der aktiven Ebene, aktueller Frame) oder außerhalb des Bildes hebt die Auswahl auf, im Modus „Neu". Bei „+" und „−" ändert ein Tipp auf eine leere Kachel nichts. Geprüft wird die **ganze Kachel**, nicht das Pixel unter dem Finger. Sonst ließe sich eine Figur mit transparenten Lücken nicht zuverlässig antippen (Deutung des Planers, siehe offene Punkte).
+  - **Abwählen** (entschieden): Ein Tipp auf eine Kachel ohne deckende Pixel (in der aktiven Ebene, aktueller Frame) oder außerhalb des Bildes hebt die Auswahl auf, im Modus „Neu". Bei „+" und „−" ändert ein Tipp auf eine leere Kachel nichts. Geprüft wird die **ganze Kachel**, nicht das Pixel unter dem Finger. Sonst ließe sich eine Figur mit transparenten Lücken nicht zuverlässig antippen (vom Nutzer bestätigt).
 - **Duplizieren (neuer Button in der Auswahlleiste):**
   - Nicht schwebend: hebt eine **Kopie** an, die Quelle bleibt unverändert (neue Variante von `lift` ohne Löschen).
   - Schwebend: setzt die schwebende Auswahl ab und lässt eine Kopie an derselben Stelle schweben (wie Alt-Ziehen in Aseprite). Mehrfaches Tippen erzeugt so mehrere Kopien hintereinander.
@@ -77,7 +77,7 @@ Gilt nur, wenn das Kachel-Raster an ist und `snap ≠ 'off'`.
 
 ## 4. Kachel-Werkbank (Wrap, Nachbarn, Naht)
 
-**Platz:** Die Werkbank braucht das 3×3-Feld bei mindestens Zoom 2 (z. B. 16er-Kacheln: 96 × 96 Bildschirmpixel, 32er-Kacheln: 192 × 192). Passt das nicht auf den Bildschirm (große Kacheln, Querformat mit wenig Höhe), öffnet sich keine Werkbank. Stattdessen bietet ein **Kontextmenü** auf der Kachel (langes Drücken mit dem Auswahlwerkzeug) die Varianten einzeln an: Wrap-Vorschau als kleines Vorschaufenster (nur ansehen), „Naht mit … bearbeiten" (zeigt nur die zwei beteiligten Kacheln nebeneinander) und „Übergang erzeugen". Das Kontextmenü ist auch bei ausreichendem Platz der Einstieg in die Werkbank. (Deutung von „wenn es vom Platz passt, sonst Kontextmenü" durch den Planer, bitte bestätigen.)
+**Platz:** Die Werkbank braucht das 3×3-Feld bei mindestens Zoom 2 (z. B. 16er-Kacheln: 96 × 96 Bildschirmpixel, 32er-Kacheln: 192 × 192). Passt das nicht auf den Bildschirm (große Kacheln, Querformat mit wenig Höhe), öffnet sich keine Werkbank. Stattdessen bietet ein **Kontextmenü** auf der Kachel (langes Drücken mit dem Auswahlwerkzeug) die Varianten einzeln an: Wrap-Vorschau als kleines Vorschaufenster (nur ansehen), „Naht mit … bearbeiten" (zeigt nur die zwei beteiligten Kacheln nebeneinander) und „Übergang erzeugen". Das Kontextmenü ist auch bei ausreichendem Platz der Einstieg in die Werkbank. (Vom Nutzer bestätigt.)
 
 Eine eigene Ansicht (Vollbild-Overlay wie die vorhandenen Dialoge) mit einem **3×3-Feld aus Plätzen**, jeweils in Kachelgröße. Jeder Platz verweist auf eine **Quellkachel** im Bild (Spalte, Zeile im Kachel-Raster) oder ist leer. Nur verfügbar, wenn das Kachel-Raster an ist.
 
@@ -110,7 +110,5 @@ Ein Werkzeug in der Werkbank: Man tippt eine **Naht** zwischen zwei belegten Pl�
 
 ## Offene Punkte
 
-1. **Deutung „Kontextmenü"** (Abschnitt 4): Werkbank bei genug Platz, sonst einzelne Varianten über langes Drücken auf eine Kachel. Stimmt das so?
-2. **Deutung „Abwählen außerhalb von Farbe"** (Abschnitt 3): Maßgeblich ist, ob die **ganze Kachel** leer ist, nicht das Pixel unter dem Finger. Stimmt das so?
-3. **Rasterlinien im Export** (z. B. als Hilfsbild): nicht vorgesehen.
-4. Teilen-Link (`src/share`): nimmt das Raster vorerst nicht mit.
+1. **Rasterlinien im Export** (z. B. als Hilfsbild): nicht vorgesehen.
+2. Teilen-Link (`src/share`): nimmt das Raster vorerst nicht mit.
