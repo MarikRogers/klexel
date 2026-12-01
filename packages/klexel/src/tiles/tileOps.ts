@@ -1,5 +1,6 @@
 import type { Box } from '../edit/resizeBox';
 import { tileAt, tileRect, type TileGrid } from './grid';
+import { linePoints } from '../tools/line';
 
 /** Schnitt eines Rechtecks mit dem Bild; null, wenn nichts übrig bleibt. */
 export function clipToImage(r: Box, width: number, height: number): Box | null {
@@ -51,4 +52,18 @@ export function stampOrigin(grid: TileGrid, x: number, y: number, w: number, h: 
 export function tileKey(grid: TileGrid, x: number, y: number): string {
   const { col, row } = tileAt(grid, x, y);
   return `${col},${row}`;
+}
+
+/**
+ * Kacheln entlang der Strecke (x0, y0) → (x1, y1) in Reihenfolge, je ein Punkt pro Kachel, ohne die Startkachel.
+ * Damit überspringt ein schneller Stempelzug (wenige Move-Events) keine Kachel.
+ */
+export function tilesAlong(grid: TileGrid, x0: number, y0: number, x1: number, y1: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  let last = tileKey(grid, x0, y0);
+  for (const [x, y] of linePoints(x0, y0, x1, y1)) {
+    const k = tileKey(grid, x, y);
+    if (k !== last) { out.push([x, y]); last = k; }
+  }
+  return out;
 }

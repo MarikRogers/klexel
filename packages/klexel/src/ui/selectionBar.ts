@@ -15,6 +15,8 @@ export interface SelectionBarDeps {
   getWandAll(): boolean;
   setWandAll(on: boolean): void;
   getPasteCenter(): [number, number];
+  getStamping(): boolean;
+  setStamping(on: boolean): void;
   onChange(): void;
 }
 
@@ -64,6 +66,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
       ${btn('cut', 'Ausschneiden', ICON.cut)}
       ${btn('paste', 'Einfügen', ICON.paste)}
       ${btn('duplicate', 'Duplizieren', ICON.duplicateSel)}
+      <button data-stamp title="Stempeln" aria-label="Stempeln" aria-pressed="false">${ICON.stamp}</button>
       ${btn('delete', 'Löschen', ICON.trash)}
       ${btn('flipH', 'Horizontal spiegeln', ICON.flipH)}
       ${btn('flipV', 'Vertikal spiegeln', ICON.flipV)}
@@ -103,6 +106,8 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
     if (b.dataset.shape) {
       session.commit();
       deps.setShape(b.dataset.shape as Shape);
+    } else if (b.hasAttribute('data-stamp')) {
+      deps.setStamping(!deps.getStamping());
     } else if (b.hasAttribute('data-wandall')) {
       session.commit();
       deps.setWandAll(!deps.getWandAll());
@@ -138,6 +143,10 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
       act(name).disabled = !s.hasSelection;
     }
     act('paste').disabled = !s.clip;
+    const stamp = el.querySelector<HTMLButtonElement>('[data-stamp]')!;
+    stamp.disabled = !s.clip;
+    stamp.classList.toggle('active', deps.getStamping());
+    stamp.setAttribute('aria-pressed', String(deps.getStamping()));
     const commit = act('commit');
     const wasHidden = commit.hidden;
     commit.hidden = !s.isFloating;

@@ -41,7 +41,7 @@ import type { SavedState } from './storage/state';
 import type { AreaHost, AreaHandle } from '@suite/shared';
 import { isPaintTool, type PaintTool } from './tools/paintTools';
 import { snapMove, snapRect, snapResize } from './tiles/snap';
-import { tileTapAction } from './tiles/tileOps';
+import { tileTapAction, stampOrigin, tileKey, tilesAlong } from './tiles/tileOps';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -187,6 +187,62 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     discardStroke: () => { settleSelection(); endStroke(false); cancelShape(); },
   });
 
+  // ---- Stempeln: jeder Tipp setzt die Zwischenablage an die Kachel (ohne Raster mittig unter den Finger) ----
+  /** Versuch (Spec): Ziehen stempelt bei aktivem Raster in jede neu berührte Kachel; false schaltet das ab. */
+  const STAMP_DRAG = true;
+  let stamping = false;
+  /** Laufender Stempelzug: bereits gestempelte Kacheln */
+  let stampStroke: { keys: Set<string>; x: number; y: number } | null = null;
+
+  function setStamping(on: boolean): void {
+    if (on && !session.clip) on = false;
+    if (!on) cancelStampStroke();
+    if (on === stamping) { refresh(); return; }
+    stamping = on;
+    if (on) {
+      cancelSelGesture();
+      showToast(doc.tileGrid.on ? 'Stempeln: auf Kacheln tippen' : 'Stempeln: antippen, wo der Inhalt hin soll');
+    }
+    refresh();
+  }
+
+  function cancelStampStroke(): void {
+    if (!stampStroke) return;
+    session.stampCancel(); stampStroke = null;
+  }
+
+  function stampDown(x: number, y: number): void {
+    const r = session.stampBegin();
+    if (r === 'locked' || r === 'hidden') { showToast(r === 'locked' ? 'Ebene gesperrt' : 'Ebene ausgeblendet'); return; }
+    if (r !== 'ok') { setStamping(false); return; }
+    stampStroke = { keys: new Set([tileKey(doc.tileGrid, x, y)]), x, y };
+    stampHere(x, y);
+  }
+
+  function stampHere(x: number, y: number): void {
+    const clip = session.clip!;
+    const o = stampOrigin(doc.tileGrid, x, y, clip.w, clip.h);
+    session.stampAt(o.x, o.y);
+  }
+
+  function stampMove(x: number, y: number): void {
+    if (!stampStroke || !STAMP_DRAG || !doc.tileGrid.on) return;
+    // Alle Kacheln seit dem letzten Event, damit ein schneller Zug keine überspringt; jede Kachel nur einmal
+    for (const [px, py] of tilesAlong(doc.tileGrid, stampStroke.x, stampStroke.y, x, y)) {
+      const k = tileKey(doc.tileGrid, px, py);
+      if (stampStroke.keys.has(k)) continue;
+      stampStroke.keys.add(k);
+      stampHere(px, py);
+    }
+    stampStroke.x = x; stampStroke.y = y;
+  }
+
+  function stampUp(): void {
+    if (!stampStroke) return;
+    stampStroke = null;
+    if (session.stampEnd()) scheduleSave();
+  }
+
   const selectionBar = createSelectionBar({
     getSession: () => session,
     getMode: () => selMode,
@@ -195,6 +251,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     setShape: sh => { selShape = sh; },
     getWandAll: () => wandAll,
     setWandAll: on => { wandAll = on; },
+    getStamping: () => stamping,
+    setStamping: on => setStamping(on),
     getPasteCenter: () => {
       const r = canvas.getBoundingClientRect();
       const [x, y] = view.toDoc(r.width / 2, r.height / 2);
@@ -209,6 +267,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   }
 
   function attach(newDoc: PixelDocument): void {
+    stampStroke = null; stamping = false; // reset() verwirft auch einen offenen Stempelzug
     session.reset(); selGesture = null;
     shapeStart = shapeEnd = null;
     panel.close();
@@ -300,7 +359,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   }
 
   function scaleHandles(): HandleGeom[] | null {
-    const b = tool === 'select' && session.hasSelection ? selectionBox() : null;
+    // Im Stempelmodus gehören alle Ein-Finger-Gesten dem Stempeln: keine Griffe
+    const b = tool === 'select' && !stamping && session.hasSelection ? selectionBox() : null;
     if (!b) return null;
     const r = canvas.getBoundingClientRect();
     const rect = { x: view.panX + b.x * view.zoom, y: view.panY + b.y * view.zoom, w: b.w * view.zoom, h: b.h * view.zoom };
@@ -480,6 +540,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const [cx, cy] = local(e);
     pointers.set(e.pointerId, { x: cx, y: cy });
     if (pointers.size === 2) {
+      cancelStampStroke();
       endStroke(false); // zweiter Finger: laufenden Strich bzw. Form verwerfen
       precision.cancel();
       cancelShape(); cancelSelGesture();
@@ -490,6 +551,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (pointers.size > 2) return;
     if (precisionActive()) { precision.down(cx, cy, e.timeStamp); return; }
     const [x, y] = view.toDoc(cx, cy);
+    if (tool === 'select' && stamping) { stampDown(x, y); refresh(); return; }
     if (tool === 'select') { selectionDown(cx, cy, x, y); refresh(); return; }
     if (tool === 'picker') {
       // Weitere Bewegung und Loslassen malen nicht: drawing/shapeStart bleiben leer
@@ -529,6 +591,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       refresh(); return;
     }
     if (precisionActive() && pointers.size === 1) { precision.move(cx, cy); return; }
+    if (stampStroke) { const [x, y] = view.toDoc(cx, cy); stampMove(x, y); refresh(); return; }
     if (selGesture) { const [x, y] = view.toDoc(cx, cy); selectionMove(cx, cy, x, y); refresh(); return; }
     if (shapeStart) {
       shapeEnd = view.toDoc(cx, cy); updateShapePreview(); refresh(); return;
@@ -543,12 +606,13 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (!pointers.delete(e.pointerId)) return;
     if (pointers.size < 2) gesture = null;
     if (precisionActive()) { const [cx, cy] = local(e); precision.up(cx, cy, e.timeStamp); return; }
+    if (stampStroke) { stampUp(); refresh(); return; }
     if (selGesture) { selectionUp(); refresh(); return; }
     if (shapeStart) { commitShape(); refresh(); return; }
     if (drawing) { endStroke(true); scheduleSave(); refresh(); }
   }
   canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', e => { precision.cancel(); endStroke(false); cancelShape(); cancelSelGesture(); release(e); refresh(); });
+  canvas.addEventListener('pointercancel', e => { cancelStampStroke(); precision.cancel(); endStroke(false); cancelShape(); cancelSelGesture(); release(e); refresh(); });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     view.zoomAt(e.offsetX, e.offsetY, view.zoom + (e.deltaY < 0 ? 1 : -1)); refresh();
@@ -556,6 +620,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   function selectTool(next: ToolName): void {
+    if (next !== 'select') setStamping(false);
     settleSelection();
     if (tool === 'select' && next !== 'select') { session.deselect(); cancelSelGesture(); }
     endStroke(false); cancelShape();
@@ -609,6 +674,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (action) { e.preventDefault(); $(action).click(); return; }
     const selAction = tool === 'select' ? selectionShortcutFor(e) : null;
     if (!selAction) return;
+    if (selAction === 'none' && stamping) { e.preventDefault(); setStamping(false); return; } // Esc beendet zuerst das Stempeln
     e.preventDefault();
     selectionBar.el.querySelector<HTMLButtonElement>(`[data-act=${selAction}]`)?.click();
   });

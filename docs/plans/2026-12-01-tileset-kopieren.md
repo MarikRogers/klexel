@@ -141,8 +141,8 @@
   - Zweiter Finger und `pointercancel`: `stampCancel()`.
   - Der Stempelmodus endet bei Werkzeugwechsel (`selectTool`), Esc (`none`-Kürzel) und leerer Zwischenablage. Griffe und Rahmen werden im Stempelmodus nicht gezeichnet und nicht getroffen.
 
-- [ ] **Step 1:** Implementieren.
-- [ ] **Step 2:** Manuell prüfen:
+- [x] **Step 1:** Implementieren.
+- [x] **Step 2:** Manuell prüfen:
   - Kachel kopieren, Stempeln an, drei Tipps auf verschiedene Kacheln: drei Kopien, kachelbündig. Dreimal Undo entfernt sie einzeln.
   - Ziehen über vier Kacheln: vier Kopien, ein Undo-Schritt.
   - Ein zweiter Finger während des Zugs bricht ab, ohne Rest.
@@ -150,7 +150,9 @@
   - Gesperrte Ebene: Hinweis.
   - Esc und Werkzeugwechsel beenden den Modus.
   - Hochformat: Der Umschalter ist erreichbar.
-- [ ] **Step 3:** Commit `feat: Stempelmodus in der Auswahlleiste (Ziehen als Versuch)`.
+- [x] **Step 3:** Commit `feat: Stempelmodus in der Auswahlleiste (Ziehen als Versuch)`.
+
+> Umgesetzt. Zusätzlich beim Test gefunden und behoben: Ein schneller Wisch lieferte zu wenige Move-Events und übersprang Kacheln. Jetzt stempelt der Zug alle Kacheln entlang der Strecke zwischen zwei Events (`tilesAlong` in `tileOps.ts`, mit Tests).
 
 ### Task 7: Abschluss
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clipToImage, tileIsEmpty, tileTapAction, stampOrigin, tileKey } from './tileOps';
+import { clipToImage, tileIsEmpty, tileTapAction, stampOrigin, tileKey, tilesAlong } from './tileOps';
 import { DEFAULT_TILE_GRID, type TileGrid } from './grid';
 
 const grid = (p: Partial<TileGrid> = {}): TileGrid => ({ ...DEFAULT_TILE_GRID, on: true, w: 8, h: 8, ...p });
@@ -90,5 +90,20 @@ describe('tileKey', () => {
     expect(tileKey(g, 7, 0)).not.toBe(tileKey(g, 8, 0));
     expect(tileKey(g, 8, 7)).not.toBe(tileKey(g, 8, 8));
     expect(tileKey(g, -1, 0)).not.toBe(tileKey(g, 0, 0));
+  });
+});
+
+describe('tilesAlong', () => {
+  const g = grid();
+  it('ein Punkt je Kachel entlang der Strecke, ohne Startkachel', () => {
+    expect(tilesAlong(g, 4, 4, 36, 4).map(([x, y]) => tileKey(g, x, y))).toEqual(['1,0', '2,0', '3,0', '4,0']);
+  });
+  it('innerhalb einer Kachel: nichts', () => {
+    expect(tilesAlong(g, 1, 1, 6, 6)).toEqual([]);
+  });
+  it('diagonal und rückwärts', () => {
+    const keys = tilesAlong(g, 20, 20, 3, 3).map(([x, y]) => tileKey(g, x, y));
+    expect(keys[keys.length - 1]).toBe('0,0');
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
