@@ -219,6 +219,29 @@ dialog input[type=number] { width:5em; font-size:18px; }
 #stage canvas.loupe { position:absolute; inset:auto; top:56px; left:10px; width:108px; height:108px; z-index:1; border:2px solid var(--accent); border-radius:10px; background:#000; pointer-events:none; box-sizing:content-box; }
 #stage canvas.loupe.right { left:auto; right:10px; }
 
+/* Kachel-Raster: Einstellungen */
+#tiles svg { display:block; }
+#tileDlg { width:min(92vw, 360px); padding:0; }
+#tileDlg::backdrop { background:rgba(0,0,0,.6); }
+#tileDlg .tg { padding:14px 16px; max-height:calc(100dvh - 40px); overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+#tileDlg h2 { margin:0; font-size:20px; }
+#tileDlg label { margin:0; }
+#tileDlg .tg-on { display:flex; align-items:center; gap:8px; min-height:44px; }
+#tileDlg .tg-on input { width:22px; height:22px; }
+#tileDlg .tg-group { display:flex; gap:6px; }
+#tileDlg .tg-group button { flex:1 1 0; font-size:15px; padding:0 4px; }
+#tileDlg .tg-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+#tileDlg .tg-grid label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
+#tileDlg .tg-grid input { width:100%; min-height:44px; box-sizing:border-box; }
+#tileDlg input.invalid { outline:2px solid #ff5a5a; }
+#tileDlg .tg-label { font-size:14px; opacity:.85; margin-bottom:-4px; }
+#tileDlg .tg-close { min-height:44px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #tileDlg { width:min(92vw, 560px); }
+  #tileDlg .tg-grid { grid-template-columns:repeat(4, 1fr); }
+  #tileDlg .tg-group button, #tileDlg .tg-grid input, #tileDlg .tg-close { min-height:40px; }
+}
+
 /* Pinselgröße für Stift und Radierer */
 .brush { display:flex; align-items:center; gap:6px; }
 .brush[hidden] { display:none; }

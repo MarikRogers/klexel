@@ -129,12 +129,14 @@
 
 **Files:**
 - Modify: `packages/klexel/src/klexel.ts` (Button `#tiles` neben `#grid`, Symbol aus `ui/icons.ts` oder ein neues Symbol; Tippen schaltet `doc.tileGrid.on` um, langes Drücken bzw. das ⚙ öffnet das Popover)
-- Create: `packages/klexel/src/ui/tileGridPopover.ts` (Vorgaben 8/16/32, Felder B × H, Versatz X/Y, Einrasten aus/magnetisch/hart; Änderungen wirken sofort, `scheduleSave`)
+- Create: `packages/klexel/src/ui/tileGridDialog.ts` (Vorgaben 8/16/32, Felder B × H, Versatz X/Y, Einrasten aus/magnetisch/hart; Änderungen wirken sofort, `scheduleSave`)
 - Modify: `packages/klexel/src/style.css`
 
-- [ ] **Step 1:** Implementieren, die Eingaben über `parseTileGrid` prüfen; Touchflächen mindestens 44 px (Querformat 40) wie die übrigen Buttons.
-- [ ] **Step 2:** Manuell prüfen am Handy-Format (Hoch- und Querformat): Popover bleibt im Bildschirm; Wechsel des Dokuments zeigt dessen Raster; Neuladen erhält das Raster.
-- [ ] **Step 3:** `npm test`, `npm run typecheck`, Commit `feat: Kachel-Raster ein- und einstellbar`.
+- [x] **Step 1:** Implementieren, die Eingaben über `parseTileGrid` prüfen; Touchflächen mindestens 44 px (Querformat 40) wie die übrigen Buttons.
+- [x] **Step 2:** Manuell prüfen am Handy-Format (Hoch- und Querformat): Popover bleibt im Bildschirm; Wechsel des Dokuments zeigt dessen Raster; Neuladen erhält das Raster.
+- [x] **Step 3:** `npm test`, `npm run typecheck`, Commit `feat: Kachel-Raster ein- und einstellbar`.
+
+> Umgesetzt als modaler Dialog (wie die übrigen Klexel-Dialoge) statt Popover. Tippen schaltet um und zeigt einen Hinweis „lange drücken für Einstellungen"; langes Drücken (500 ms) oder Rechtsklick öffnet den Dialog. Eingabeprüfung `gridFromInputs` mit Tests.
 
 ### Task 8: Abschluss
 

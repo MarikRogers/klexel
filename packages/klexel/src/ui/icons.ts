@@ -2,6 +2,8 @@ export const svg = (body: string) =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export const ICON = {
+  // Kachel-Raster: Quadrat mit kräftigem Kreuz (vier Kacheln) und feinen Pixelteilungen
+  tiles: svg('<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M12 3v18M3 12h18" stroke-width="2"/><path d="M7.5 3v18M16.5 3v18M3 7.5h18M3 16.5h18" stroke-width=".6" opacity=".6"/>'),
   // Radiergummi: schräger Block, Gummiteil gefüllt
   eraser: svg('<g transform="rotate(-45 12 12)"><rect x="3" y="8" width="18" height="8" rx="2"/><rect x="11" y="8" width="10" height="8" rx="2" fill="currentColor" fill-opacity=".4"/></g>'),
   // Farbeimer: gekippter Eimer mit Farbtropfen

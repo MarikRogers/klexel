@@ -20,6 +20,7 @@ import { createFramesPanel } from './ui/framesPanel';
 import { createSelectionBar } from './ui/selectionBar';
 import { shortcutFor, selectionShortcutFor, isTypingTarget } from './ui/shortcuts';
 import { createAboutDialog } from './ui/aboutDialog';
+import { createTileGridDialog } from './ui/tileGridDialog';
 import { createPhotoDialog } from './ui/photoDialog';
 import { createConsoleImportDialog } from './ui/consoleImportDialog';
 import { createShareDialog } from './ui/shareDialog';
@@ -70,6 +71,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
         <button id="undo" title="Rückgängig">↶</button>
         <button id="redo" title="Wiederholen">↷</button>
         <button id="grid" class="active" title="Raster">▦</button>
+        <button id="tiles" title="Kachel-Raster (lange drücken: Einstellungen)" aria-label="Kachel-Raster">${ICON.tiles}</button>
         <button id="precision" title="Präzisionscursor">⌖</button>
         <button id="layersBtn" title="Ebenen">${ICON.layers}</button>
         <button id="framesBtn" title="Frames">${ICON.frames}</button>
@@ -218,6 +220,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   }
 
   function refresh(): void {
+    $('tiles').classList.toggle('active', doc.tileGrid.on);
     view.onion = onionFrames(doc);
     view.scaleHandles = scaleHandles();
     view.scaleLabel = scaleLabel();
@@ -605,6 +608,30 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     precision.reset(precision.cursor); // laufende Berührung verwerfen, Modus Bewegen, Cursor bleibt
     syncPrecisionBtn(); refresh();
   };
+  // Kachel-Raster: Tippen schaltet um, langes Drücken (oder Rechtsklick) öffnet die Einstellungen
+  const tileDlg = createTileGridDialog({
+    get: () => doc.tileGrid,
+    set: g => { doc.tileGrid = g; refresh(); scheduleSave(); },
+  });
+  const openTileDlg = () => { settleSelection(); tileDlg.open(); };
+  {
+    const btn = $('tiles');
+    let timer = 0, longPressed = false;
+    const clear = () => { window.clearTimeout(timer); timer = 0; };
+    btn.addEventListener('pointerdown', () => {
+      longPressed = false; clear();
+      timer = window.setTimeout(() => { longPressed = true; timer = 0; openTileDlg(); }, 500);
+    });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, clear);
+    btn.addEventListener('contextmenu', e => { e.preventDefault(); if (!longPressed) { clear(); openTileDlg(); } });
+    btn.addEventListener('click', () => {
+      if (longPressed) { longPressed = false; return; } // langes Drücken hat den Dialog geöffnet
+      doc.tileGrid = { ...doc.tileGrid, on: !doc.tileGrid.on };
+      refresh(); scheduleSave();
+      const g = doc.tileGrid;
+      if (g.on) showToast(`Kachel-Raster ${g.w}×${g.h} – lange drücken für Einstellungen`);
+    });
+  }
   $('grid').onclick = e => { view.showGrid = !view.showGrid; (e.currentTarget as HTMLElement).classList.toggle('active', view.showGrid); refresh(); };
   $('custom').onclick = () => { const i = $<HTMLInputElement>('colorInput'); i.value = toHex(color); i.click(); };
   $<HTMLInputElement>('colorInput').onchange = e => {
