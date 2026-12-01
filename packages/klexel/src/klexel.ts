@@ -41,6 +41,7 @@ import type { SavedState } from './storage/state';
 import type { AreaHost, AreaHandle } from '@suite/shared';
 import { isPaintTool, type PaintTool } from './tools/paintTools';
 import { snapMove, snapRect, snapResize } from './tiles/snap';
+import { tileTapAction } from './tiles/tileOps';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -383,10 +384,21 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     }
   }
 
+  /** Tipp mit Rechteck-Auswahl bei Kachel-Raster: Kachel mit Inhalt wählen, leere Kachel bzw. außerhalb hebt auf (Neu). */
+  function tileTap(x: number, y: number): void {
+    // Schwebende Auswahl erst absetzen: sonst wäre ihre Quellkachel (das Loch) leer
+    session.commit();
+    const t = tileTapAction(doc.tileGrid, x, y, selMode, doc.cel(doc.activeId, doc.currentFrameId), doc.width, doc.height);
+    if (t.kind === 'select') session.select(Selection.rect(doc.width, doc.height, t.rect.x0, t.rect.y0, t.rect.x1, t.rect.y1), selMode);
+    else if (t.kind === 'deselect') session.deselect();
+    scheduleSave();
+  }
+
   function selectionUp(): void {
     const g = selGesture; selGesture = null; view.selectionPreview = null;
     if (!g || g.kind === 'scale') return;
     if (g.kind === 'pending') {
+      if (selShape === 'rect' && doc.tileGrid.on) { tileTap(g.x, g.y); return; }
       const k = classifyGesture(selShape, selMode, g.inside, false);
       if (k === 'wand') { wandSelect(session, doc, g.x, g.y, wandAll, selMode); scheduleSave(); }
       else if (k === 'deselect') { session.deselect(); scheduleSave(); }

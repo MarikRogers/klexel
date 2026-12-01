@@ -64,8 +64,8 @@
 - Modify: `packages/klexel/src/klexel.ts`. In `selectionUp`, Zweig `pending`: Ist `selShape === 'rect' && doc.tileGrid.on`, entscheidet `tileTapAction` statt `classifyGesture`. Bei `select` folgt `session.select(Selection.rect(...), selMode)`, bei `deselect` folgt `session.deselect()`, danach jeweils `scheduleSave()`.
 - Prüfen: Ein Tipp auf einen Skalier-Griff bleibt ein Griff (der Griff hat Vorrang in `selectionDown`).
 
-- [ ] **Step 1:** Implementieren.
-- [ ] **Step 2:** Manuell prüfen (Browser, wie in Phase 1–2):
+- [x] **Step 1:** Implementieren.
+- [x] **Step 2:** Manuell prüfen (Browser, wie in Phase 1–2):
   - Tipp auf eine bemalte Kachel wählt sie.
   - „+" mit zwei weiteren Kacheln ergibt drei, auch nicht zusammenhängende.
   - „−" nimmt eine wieder heraus.
@@ -74,7 +74,9 @@
   - Raster aus: Tipp hebt die Auswahl wie bisher auf.
   - Lasso und Zauberstab verhalten sich unverändert.
   - Schwebende Auswahl: Ein Tipp setzt erst ab und wählt dann.
-- [ ] **Step 3:** Commit `feat: Tippen wählt im Kachel-Raster die ganze Kachel`.
+- [x] **Step 3:** Commit `feat: Tippen wählt im Kachel-Raster die ganze Kachel`.
+
+> Umgesetzt: Vor der Prüfung wird eine schwebende Auswahl abgesetzt (sonst wäre ihre Quellkachel als Loch leer). Folge: Auch ein Tipp, der nichts bewirkt (+/− auf leere Kachel), setzt eine schwebende Auswahl ab.
 
 ### Task 3: Duplizieren in der Sitzung
 
