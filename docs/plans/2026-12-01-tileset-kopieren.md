@@ -84,13 +84,13 @@
 - Modify: `packages/klexel/src/edit/SelectionSession.ts`. `duplicate(): LiftResult` mit `guard()` wie die übrigen Aktionen. Nicht schwebend: `lift` ohne `history.set(…, 0)`; dafür eine private Variante `liftPixels(clear: boolean)` herausziehen und `lift()` darauf aufbauen. Schwebend: `commit()`, dann `history.begin()` und eine Kopie des eben abgesetzten Inhalts an derselben Stelle schweben lassen (Maske und Pixel aus der Kopie vor dem Absetzen).
 - Test: `packages/klexel/src/edit/sessionDuplicate.test.ts` (Muster: `sessionClip.test.ts`)
 
-- [ ] **Step 1: Tests schreiben.**
+- [x] **Step 1: Tests schreiben.**
   - Nicht schwebend: Die Quelle bleibt unverändert, danach schwebt die Auswahl. Absetzen nach Verschieben ergibt Original und Kopie; das ist ein Undo-Schritt, Undo entfernt nur die Kopie.
   - Schwebend (nach Verschieben): Das Original wird abgesetzt, die Kopie schwebt an derselben Stelle. Erneutes Verschieben und Absetzen ergibt zwei Kopien. Insgesamt sind es zwei Undo-Schritte.
   - Undo während die Kopie schwebt, bricht nur die Kopie ab (`undoAction` → `cancel`), das abgesetzte Original bleibt.
   - Lasso-Maske bleibt erhalten.
   - Gesperrte oder ausgeblendete Ebene liefert `locked`/`hidden` ohne Änderung; ohne Auswahl kommt `none`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implementieren. **Step 4:** PASS (auch alle bestehenden `session*.test.ts`) + Typprüfung. **Step 5:** Commit `feat: Auswahl duplizieren ohne Loch (Sitzung)`.
+- [x] **Step 2:** FAIL. **Step 3:** Implementieren. **Step 4:** PASS (auch alle bestehenden `session*.test.ts`) + Typprüfung. **Step 5:** Commit `feat: Auswahl duplizieren ohne Loch (Sitzung)`.
 
 ### Task 4: Duplizieren-Button und Kürzel
 

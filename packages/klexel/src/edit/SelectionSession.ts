@@ -71,6 +71,11 @@ export class SelectionSession {
   }
 
   lift(): LiftResult {
+    return this.liftPixels(true);
+  }
+
+  /** Hebt die Auswahl an; `clear` = false lässt die Quelle stehen (Duplizieren). */
+  private liftPixels(clear: boolean): LiftResult {
     if (this.float) return 'ok';
     const mask = this.mask;
     const b = mask?.bounds();
@@ -89,7 +94,7 @@ export class SelectionSession {
         if (!mask.contains(b.x + x, b.y + y)) continue;
         fmask[y * b.w + x] = 1;
         pixels[y * b.w + x] = cel?.[(b.y + y) * doc.width + b.x + x] ?? 0;
-        history.set(b.x + x, b.y + y, 0);
+        if (clear) history.set(b.x + x, b.y + y, 0);
       }
     }
     this.float = { pixels, mask: fmask, w: b.w, h: b.h, x: b.x, y: b.y };
@@ -128,6 +133,25 @@ export class SelectionSession {
     this.mask = placed.isEmpty() ? null : placed;
     this.float = null;
     this.placed = null;
+  }
+
+  /**
+   * Dupliziert ohne Loch. Nicht schwebend: hebt eine Kopie an, die Quelle bleibt. Schwebend: setzt ab
+   * (ein Undo-Schritt) und lässt eine Kopie an derselben Stelle schweben; deren Absetzen ist ein weiterer Schritt.
+   */
+  duplicate(): LiftResult {
+    const g = this.guard();
+    if (g !== 'ok') return g;
+    const f = this.float;
+    if (!f) return this.liftPixels(false);
+    const copy = copyFloating(f);
+    const target = this.liftTarget; // Kopie gehört in dieselbe Ebene und denselben Frame wie das Original
+    this.commit();
+    this.getHistory().begin();
+    this.liftTarget = target;
+    this.float = copy;
+    this.placed = null;
+    return 'ok';
   }
 
   cancel(): void {
