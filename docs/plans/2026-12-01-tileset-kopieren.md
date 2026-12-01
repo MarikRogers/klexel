@@ -48,7 +48,7 @@
 - `stampOrigin(grid: TileGrid, x: number, y: number, w: number, h: number): { x: number; y: number }`
 - `tileKey(grid: TileGrid, x: number, y: number): string` (für „neu berührte Kachel" im Stempelzug)
 
-- [ ] **Step 1: Tests schreiben.**
+- [x] **Step 1: Tests schreiben.**
   - `tileIsEmpty`: leer, ein Pixel mit Alpha 1, Inhalt knapp außerhalb des Rechtecks, fehlendes Cel.
   - `tileTapAction`, Kachel mit Inhalt: „Neu", „+" und „−" liefern `select` mit dem Kachelrechteck.
   - `tileTapAction`, leere Kachel: „Neu" ergibt `deselect`, „+" und „−" ergeben `none`.
@@ -56,7 +56,7 @@
   - `tileTapAction`, Randkachel mit Versatz: Rechteck auf das Bild beschnitten; der Inhalt wird nur im sichtbaren Teil geprüft.
   - `stampOrigin` mit Raster (Kachelecke, auch mit Versatz und negativen Koordinaten) und ohne Raster (mittig, ungerade Größen).
   - `tileKey`: gleich innerhalb einer Kachel, verschieden zwischen Nachbarn.
-- [ ] **Step 2:** FAIL. **Step 3:** Implementieren (nutzt `tileAt`/`tileRect` aus `grid.ts`). **Step 4:** PASS + Typprüfung. **Step 5:** Commit: zuerst `docs: Plan für Tileset-Modus Phase 3`, dann `feat: Kachel-Hilfsfunktionen für Auswahl und Stempeln`.
+- [x] **Step 2:** FAIL. **Step 3:** Implementieren (nutzt `tileAt`/`tileRect` aus `grid.ts`). **Step 4:** PASS + Typprüfung. **Step 5:** Commit: zuerst `docs: Plan für Tileset-Modus Phase 3`, dann `feat: Kachel-Hilfsfunktionen für Auswahl und Stempeln`.
 
 ### Task 2: Tippen wählt Kachel
 
