@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { snapMove, snapRect, snapResize, MAGNET_PX } from './snap';
+import { snapMove, snapRect, snapResize, MAGNET_PX, MAGNET_MIN_DOC_PX } from './snap';
 import { DEFAULT_TILE_GRID, type TileGrid, type SnapMode } from './grid';
 import { resizeBox, type Box, type HandleId } from '../edit/resizeBox';
 
@@ -39,9 +39,14 @@ describe('snapMove: magnetisch', () => {
     // bei Zoom 3 (Schwelle 3,3) rastet nur noch x
     expect(snapMove(box(26, 40, 4, 4), g, 3)).toEqual({ x: 28, y: 40 });
   });
-  it('bei Zoom 10 nur 1 Dokumentpixel: knapp innerhalb rastet, knapp außerhalb frei', () => {
-    expect(snapMove(box(15, 40.5, 4, 4), g, 10)).toEqual({ x: 16, y: 41 });
-    expect(snapMove(box(14, 40, 4, 4), g, 10)).toEqual({ x: 14, y: 40 });
+  it('bei hohem Zoom gilt die Mindestschwelle von 2 Dokumentpixeln', () => {
+    expect(MAGNET_MIN_DOC_PX).toBe(2);
+    // Zoom 10 → 10 px wären 1 Dokumentpixel; es gelten 2
+    expect(snapMove(box(14, 40, 8, 8), g, 10)).toEqual({ x: 16, y: 40 });
+    expect(snapMove(box(13, 40, 8, 8), g, 10)).toEqual({ x: 13, y: 40 });
+    // Zoom 14: Abstand 2 rastet noch, 3 nicht
+    expect(snapMove(box(18, 0, 8, 8), g, 14)).toEqual({ x: 16, y: 0 });
+    expect(snapMove(box(19, 3, 8, 8), g, 14)).toEqual({ x: 19, y: 3 });
   });
   it('die nähere Kante gewinnt (rechte Kante näher als linke)', () => {
     // links 4 von 0 entfernt, rechts (4+10=14) nur 2 von 16

@@ -14,7 +14,7 @@
 
 - `TileGrid = { on: boolean; w: number; h: number; ox: number; oy: number; snap: 'off' | 'magnet' | 'hard' }`; `1 ≤ w, h ≤ MAX_SIZE`; `0 ≤ ox < w`, `0 ≤ oy < h`; Standard `{ on: false, w: 16, h: 16, ox: 0, oy: 0, snap: 'hard' }`.
 - Linien auf `ox + k·w` und `oy + k·h` innerhalb `[0, width]` bzw. `[0, height]`. Sie werden nur gezeichnet, wenn `on` und `min(w, h) · zoom ≥ 4`.
-- Einrasten nur bei `on && snap !== 'off'`. Magnetische Schwelle **10 Bildschirmpixel** (in Dokumentpixeln `10 / zoom`).
+- Einrasten nur bei `on && snap !== 'off'`. Magnetische Schwelle **10 Bildschirmpixel**, mindestens **2 Dokumentpixel** (in Dokumentpixeln `max(10 / zoom, 2)`).
 - Verschieben rechnet immer aus der **ungerasteten Wunschposition** (Start + Fingerverschiebung), nie aus der gerasteten Zwischenposition (kein Drift, kein Kleben).
 - Rastereinstellung ändern ist kein Undo-Schritt, wird aber gespeichert (`scheduleSave`).
 - `SavedState` bleibt `version: 3`, `tileGrid` ist optional; fehlt es oder ist es ungültig → Standard (aus), die Datei lädt trotzdem.
@@ -114,7 +114,7 @@
 - [x] **Step 2:** Manuell prüfen: 16er-Raster, Auswahl einer Kachel, Verschieben in den Modi hart, magnetisch und aus; langsames Ziehen über eine Linie bei „magnetisch" klebt nicht; Rechteck hart deckt Kacheln ab; gesperrte Ebene zeigt weiter den Hinweis.
 - [x] **Step 3:** Commit `feat: Auswahl rastet beim Verschieben und Aufziehen ein`.
 
-> Umgesetzt mit ganzzahligen Dokumentkoordinaten (Start-Box + Fingerweg aus `view.toDoc`); ohne Raster ist das identisch mit dem bisherigen Verhalten. Beobachtung beim Test: Bei hohem Zoom (z. B. 14) ist die magnetische Schwelle kleiner als ein Dokumentpixel, magnetisch wirkt dort wie „aus". Das folgt aus der Spec (Schwelle in Bildschirmpixeln).
+> Umgesetzt mit ganzzahligen Dokumentkoordinaten (Start-Box + Fingerweg aus `view.toDoc`); ohne Raster ist das identisch mit dem bisherigen Verhalten. Beobachtung beim Test: Bei hohem Zoom (z. B. 14) ist die magnetische Schwelle kleiner als ein Dokumentpixel, magnetisch wirkte dort wie „aus". Daraufhin vom Nutzer entschieden: Mindestschwelle 2 Dokumentpixel.
 
 ### Task 6: Skalieren mit Einrasten
 

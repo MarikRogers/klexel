@@ -4,9 +4,11 @@ import type { TileGrid } from './grid';
 
 /** Magnetische Schwelle in Bildschirmpixeln (unabhängig vom Zoom) */
 export const MAGNET_PX = 10;
+/** Mindestschwelle in Dokumentpixeln, damit magnetisch auch bei hohem Zoom wirkt */
+export const MAGNET_MIN_DOC_PX = 2;
 
 const active = (g: TileGrid) => g.on && g.snap !== 'off';
-const threshold = (zoom: number) => MAGNET_PX / zoom;
+const threshold = (zoom: number) => Math.max(MAGNET_PX / zoom, MAGNET_MIN_DOC_PX);
 /** Nächste Kachellinie zu v auf einer Achse mit Versatz o und Schritt s */
 const nearest = (v: number, o: number, s: number) => o + Math.round((v - o) / s) * s;
 
