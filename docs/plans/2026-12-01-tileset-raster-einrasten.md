@@ -121,9 +121,9 @@
 **Files:**
 - Modify: `packages/klexel/src/klexel.ts` (im `scale`-Zweig von `selectionMove`: `box = snapResize(g.handle, g.start, resizeBox(...), doc.tileGrid, view.zoom)`)
 
-- [ ] **Step 1:** Implementieren. Die Prüfung „Box unverändert → noch nicht anheben" muss auf der gerasteten Box laufen.
-- [ ] **Step 2:** Manuell prüfen: 8×8-Auswahl per Balken auf 16 bzw. 24 ziehen (hart); Ecke hart ergibt Kachelvielfache; magnetisch an der Ecke bleibt proportional; Größenanzeige stimmt; ein zweiter Finger bricht weiter sauber ab.
-- [ ] **Step 3:** Commit `feat: Skalieren rastet an Kachellinien ein`.
+- [x] **Step 1:** Implementieren. Die Prüfung „Box unverändert → noch nicht anheben" muss auf der gerasteten Box laufen.
+- [x] **Step 2:** Manuell prüfen: 8×8-Auswahl per Balken auf 16 bzw. 24 ziehen (hart); Ecke hart ergibt Kachelvielfache; magnetisch an der Ecke bleibt proportional; Größenanzeige stimmt; ein zweiter Finger bricht weiter sauber ab.
+- [x] **Step 3:** Commit `feat: Skalieren rastet an Kachellinien ein`.
 
 ### Task 7: Bedienung (Button und Einstellungen)
 

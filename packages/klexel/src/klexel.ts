@@ -39,7 +39,7 @@ import { thumbnailPixels, rgbaToPngDataUrl } from './storage/thumbnail';
 import type { SavedState } from './storage/state';
 import type { AreaHost, AreaHandle } from '@suite/shared';
 import { isPaintTool, type PaintTool } from './tools/paintTools';
-import { snapMove, snapRect } from './tiles/snap';
+import { snapMove, snapRect, snapResize } from './tiles/snap';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -331,7 +331,9 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   function selectionMove(sx: number, sy: number, x: number, y: number): void {
     let g = selGesture; if (!g) return;
     if (g.kind === 'scale') {
-      const box = resizeBox(g.handle, g.start, (sx - g.sx) / view.zoom, (sy - g.sy) / view.zoom);
+      // Einrasten nach resizeBox; die Prüfung „unverändert → noch nicht anheben" läuft auf der gerasteten Box
+      const raw = resizeBox(g.handle, g.start, (sx - g.sx) / view.zoom, (sy - g.sy) / view.zoom);
+      const box = snapResize(g.handle, g.start, raw, doc.tileGrid, view.zoom);
       if (!g.base) {
         if (box.x === g.start.x && box.y === g.start.y && box.w === g.start.w && box.h === g.start.h) return;
         const r = session.beginScale();
