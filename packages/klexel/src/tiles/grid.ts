@@ -1,4 +1,5 @@
-import { MAX_SIZE } from '../model/Document';
+// Direkt aus shared statt aus Document, weil Document dieses Modul importiert
+import { MAX_IMAGE_SIZE as MAX_SIZE } from '@suite/shared';
 import type { Box } from '../edit/resizeBox';
 
 export type SnapMode = 'off' | 'magnet' | 'hard';

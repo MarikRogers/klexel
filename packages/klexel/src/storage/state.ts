@@ -1,3 +1,4 @@
+import { DEFAULT_TILE_GRID, parseTileGrid, type TileGrid } from '../tiles/grid';
 import { PixelDocument, MAX_LAYERS, MAX_SIZE, MAX_FRAMES, MAX_PIXELS, MAX_NAME, type Frame, type Layer, type LayerProps } from '../model/Document';
 
 export type SavedLayer = LayerProps & { id: number; cels: Record<string, Uint32Array> };
@@ -16,6 +17,8 @@ export interface SavedState {
   onion: boolean;
   palette: number[];
   color: number;
+  /** optional: fehlt in Dateien vor dem Tileset-Modus; ältere Versionen ignorieren es */
+  tileGrid?: TileGrid;
 }
 
 export function serializeState(doc: PixelDocument, palette: number[], color: number, opts: { copy?: boolean } = {}): SavedState {
@@ -38,6 +41,7 @@ export function serializeState(doc: PixelDocument, palette: number[], color: num
     onion: doc.onion,
     palette,
     color,
+    tileGrid: { ...doc.tileGrid },
   };
 }
 
@@ -150,6 +154,8 @@ export function parseState(raw: unknown): { doc: PixelDocument; palette: number[
     } else {
       return null;
     }
+    // Fehlendes oder ungültiges Raster macht die Datei nicht unlesbar: dann gilt der Standard
+    doc.tileGrid = parseTileGrid(s.tileGrid) ?? { ...DEFAULT_TILE_GRID };
     return { doc, palette: s.palette, color: s.color };
   } catch {
     return null;

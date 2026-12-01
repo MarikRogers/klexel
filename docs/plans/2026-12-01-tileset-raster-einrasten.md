@@ -61,13 +61,13 @@
 - Modify: `packages/klexel/src/storage/state.ts` (`SavedState.tileGrid?: TileGrid`; `serializeState` schreibt es; `parseState` liest es mit `parseTileGrid`, ungültig → Standard)
 - Test: `packages/klexel/src/storage/state.test.ts`
 
-- [ ] **Step 1: Tests schreiben:**
+- [x] **Step 1: Tests schreiben:**
   - Hin und zurück erhält das Raster.
   - Ein Zustand ohne `tileGrid` lädt mit Standard (aus).
   - Ein Zustand mit kaputtem `tileGrid` (`w: -3`) lädt trotzdem, mit Standard.
   - Version-2- und versionslose Zustände laden weiter mit Standard.
   - `changeKey` ändert sich, wenn sich nur `tileGrid` ändert (bestehender Test zu `changeKey` als Vorlage).
-- [ ] **Step 2:** FAIL. **Step 3:** Implementieren; prüfen, ob es weitere Stellen gibt, die Dokumente klonen oder neu anlegen (Größe ändern, Import, `klexelArea.ts`) und das Raster übernehmen sollen. Beim Ändern der Bildgröße bleibt das Raster erhalten. **Step 4:** PASS + Typprüfung. **Step 5:** Commit `feat: Kachel-Raster wird im Projekt gespeichert`.
+- [x] **Step 2:** FAIL. **Step 3:** Implementieren; prüfen, ob es weitere Stellen gibt, die Dokumente klonen oder neu anlegen (Größe ändern, Import, `klexelArea.ts`) und das Raster übernehmen sollen. Beim Ändern der Bildgröße bleibt das Raster erhalten. **Step 4:** PASS + Typprüfung. **Step 5:** Commit `feat: Kachel-Raster wird im Projekt gespeichert`.
 
 ### Task 3: Darstellung
 

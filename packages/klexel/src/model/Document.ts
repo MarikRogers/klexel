@@ -1,4 +1,5 @@
 import { MAX_IMAGE_SIZE, blendOver, compositeLayers, type Color } from '@suite/shared';
+import { DEFAULT_TILE_GRID, type TileGrid } from '../tiles/grid';
 
 /** Größte Bildbreite/-höhe; gemeinsam mit der Hülle festgelegt (128). */
 export const MAX_SIZE = MAX_IMAGE_SIZE;
@@ -56,6 +57,8 @@ export class PixelDocument {
   nextFrameId: number;
   fps = 8;
   onion = false;
+  /** Kachel-Raster des Projekts; keine Bildänderung, daher kein Undo-Schritt */
+  tileGrid: TileGrid = { ...DEFAULT_TILE_GRID };
   private caches = new Map<number, Uint32Array>();
 
   constructor(width: number, height: number) {

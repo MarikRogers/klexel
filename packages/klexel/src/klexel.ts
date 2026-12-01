@@ -199,6 +199,11 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     onChange: () => { refresh(); scheduleSave(); },
   });
 
+  /** Foto- und Konsolen-Import ersetzen das Bild im selben Projekt: das Kachel-Raster bleibt erhalten. */
+  function keepTileGrid(newDoc: PixelDocument): void {
+    newDoc.tileGrid = { ...doc.tileGrid };
+  }
+
   function attach(newDoc: PixelDocument): void {
     session.reset(); selGesture = null;
     shapeStart = shapeEnd = null;
@@ -620,7 +625,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   const photoDlg = createPhotoDialog({
     getDoc: () => doc,
     getPalette: () => palette,
-    onApply: d => { attach(d); scheduleSave(); },
+    onApply: d => { keepTileGrid(d); attach(d); scheduleSave(); },
   });
   $('photo').onclick = () => { settleSelection(); $('photoFile').click(); };
   $<HTMLInputElement>('photoFile').onchange = async e => {
@@ -632,7 +637,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   // "Konsolenimport": PICO-8 (.p8) / Picotron (.gfx) laden (ersetzt nach Rückfrage das aktuelle Bild)
   const consoleImportDlg = createConsoleImportDialog({
     getDoc: () => doc,
-    onApply: d => { attach(d); scheduleSave(); },
+    onApply: d => { keepTileGrid(d); attach(d); scheduleSave(); },
   });
   $('consoleImport').onclick = () => { settleSelection(); $('consoleFile').click(); };
   $<HTMLInputElement>('consoleFile').onchange = async e => {

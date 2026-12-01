@@ -32,4 +32,13 @@ describe('changeKey', () => {
     db.renameFrame(1, 'Lauf');
     expect(changeKey(encodeKlexel(da, [1], 1))).not.toBe(changeKey(encodeKlexel(db, [1], 1)));
   });
+
+  it('nur das Kachel-Raster anders → anderer Schlüssel', () => {
+    const da = new PixelDocument(8, 8), db = new PixelDocument(8, 8);
+    db.tileGrid = { ...db.tileGrid, on: true };
+    const dc = new PixelDocument(8, 8);
+    dc.tileGrid = { ...dc.tileGrid, w: 8 };
+    const keys = new Set([da, db, dc].map(d => changeKey(encodeKlexel(d, [1], 1))));
+    expect(keys.size).toBe(3);
+  });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PixelDocument, type Layer } from '../model/Document';
 import { serializeState, parseState } from './state';
+import { DEFAULT_TILE_GRID } from '../tiles/grid';
 
 function layer(id: number, over: Partial<Layer> = {}): Layer {
   return { id, name: `L${id}`, visible: true, locked: false, opacity: 100, cels: new Map([[1, new Uint32Array(4)]]), ...over };
@@ -223,5 +224,60 @@ describe('state', () => {
       raw.frames = [{ id: 1, name: 'a' }, { id: 1, name: 'b' }];
       expect(parseState(raw)).toBeNull();
     });
+  });
+});
+
+describe('Kachel-Raster', () => {
+  const grid = { on: true, w: 8, h: 16, ox: 2, oy: 3, snap: 'magnet' as const };
+
+  it('wird gespeichert und wieder geladen', () => {
+    const doc = new PixelDocument(4, 4);
+    doc.tileGrid = { ...grid };
+    const saved = serializeState(doc, [1], 1);
+    expect(saved.tileGrid).toEqual(grid);
+    expect(saved.version).toBe(3);
+    expect(parseState(saved)!.doc.tileGrid).toEqual(grid);
+  });
+
+  it('gespeicherter Stand teilt sich kein Objekt mit dem Dokument', () => {
+    const doc = new PixelDocument(4, 4);
+    const saved = serializeState(doc, [1], 1);
+    doc.tileGrid.w = 32;
+    expect(saved.tileGrid!.w).toBe(16);
+  });
+
+  it('neues Dokument: Standard, Raster aus', () => {
+    expect(new PixelDocument(4, 4).tileGrid).toEqual(DEFAULT_TILE_GRID);
+    const a = new PixelDocument(4, 4), b = new PixelDocument(4, 4);
+    a.tileGrid.w = 8;
+    expect(b.tileGrid.w).toBe(16);
+  });
+
+  it('Datei ohne tileGrid (vor dem Tileset-Modus) lädt mit Standard', () => {
+    const saved = serializeState(new PixelDocument(4, 4), [1], 1);
+    delete saved.tileGrid;
+    expect(parseState(saved)!.doc.tileGrid).toEqual(DEFAULT_TILE_GRID);
+  });
+
+  it('kaputtes tileGrid macht die Datei nicht unlesbar', () => {
+    const saved: any = serializeState(new PixelDocument(4, 4), [1], 1);
+    for (const bad of [{ ...grid, w: -3 }, { ...grid, snap: 'x' }, 'kaputt', 42]) {
+      saved.tileGrid = bad;
+      const r = parseState(saved);
+      expect(r).not.toBeNull();
+      expect(r!.doc.tileGrid).toEqual(DEFAULT_TILE_GRID);
+    }
+  });
+
+  it('Versatz wird beim Laden normalisiert', () => {
+    const saved: any = serializeState(new PixelDocument(4, 4), [1], 1);
+    saved.tileGrid = { ...grid, ox: 10, oy: -1 };
+    expect(parseState(saved)!.doc.tileGrid).toMatchObject({ ox: 2, oy: 15 });
+  });
+
+  it('v2- und versionslose Stände laden mit Standard', () => {
+    expect(parseState(validRaw())!.doc.tileGrid).toEqual(DEFAULT_TILE_GRID);
+    const legacy = { width: 2, height: 2, data: new Uint32Array(4), palette: [1], color: 1 };
+    expect(parseState(legacy)!.doc.tileGrid).toEqual(DEFAULT_TILE_GRID);
   });
 });
