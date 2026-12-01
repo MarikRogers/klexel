@@ -3,6 +3,7 @@ import { toCss } from '../palette/palettes';
 import { edgeRuns, whiteEdges } from './edgeRuns';
 import type { SelectionEdge } from '../model/Selection';
 import type { Floating } from '../edit/SelectionSession';
+import { gridLines, gridVisible } from '../tiles/grid';
 import { HANDLE_CORNER_PX, HANDLE_BAR_LONG_PX, HANDLE_BAR_SHORT_PX, type HandleGeom } from '../edit/handles';
 
 export class Viewport {
@@ -112,6 +113,7 @@ export class Viewport {
       for (let j = 0; j <= height; j++) { ctx.moveTo(x, y + j * this.zoom + .5); ctx.lineTo(x + W, y + j * this.zoom + .5); }
       ctx.stroke();
     }
+    this.drawTileGrid(ctx, x, y, W, H);
     if (this.preview) {
       // Vorschau liegt nur darüber, Dokument und History bleiben unberührt
       ctx.fillStyle = toCss(this.preview.color); ctx.globalAlpha = 0.75;
@@ -193,6 +195,17 @@ export class Viewport {
       this.floatOff = { pixels: f.pixels, canvas };
     }
     return this.floatOff.canvas;
+  }
+
+  /** Kachel-Raster des Dokuments: über dem Pixelraster, unter Auswahlrahmen, Griffen und Cursor. */
+  private drawTileGrid(ctx: CanvasRenderingContext2D, x: number, y: number, W: number, H: number): void {
+    const g = this.doc.tileGrid;
+    if (!gridVisible(g, this.zoom)) return;
+    const { xs, ys } = gridLines(g, this.doc.width, this.doc.height);
+    ctx.strokeStyle = 'rgba(90,200,255,0.6)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (const v of xs) { const sx = x + v * this.zoom + .5; ctx.moveTo(sx, y); ctx.lineTo(sx, y + H); }
+    for (const v of ys) { const sy = y + v * this.zoom + .5; ctx.moveTo(x, sy); ctx.lineTo(x + W, sy); }
+    ctx.stroke();
   }
 
   private drawFloating(ctx: CanvasRenderingContext2D, x: number, y: number): void {

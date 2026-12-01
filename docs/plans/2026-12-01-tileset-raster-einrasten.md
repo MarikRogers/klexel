@@ -73,11 +73,11 @@
 
 **Files:**
 - Modify: `packages/klexel/src/render/Viewport.ts` (`tileGrid: TileGrid | null`; zeichnen nach dem Pixelraster und vor der Pinselvorschau bzw. `drawOutline`; Farbe z. B. `rgba(90,200,255,0.55)`, 1 px, auf `.5` ausgerichtet wie das Pixelraster)
-- Modify: `packages/klexel/src/klexel.ts` (bei `refresh` bzw. beim Dokumentwechsel `view.tileGrid = doc.tileGrid`)
+- ~~Modify: `packages/klexel/src/klexel.ts`~~ entfällt: Der `Viewport` liest `doc.tileGrid` direkt; er wird bei jedem Dokumentwechsel neu angelegt.
 
-- [ ] **Step 1:** Implementieren, `gridLines`/`gridVisible` aus Task 1 nutzen. Linien auf den sichtbaren Bereich der Fläche beschneiden (Clip wie beim Schachbrett).
-- [ ] **Step 2:** Manuell prüfen (`npm run dev`): 8er-Raster mit Versatz bei Zoom 1, 4 und 16; Bild, dessen Größe kein Vielfaches der Kachelgröße ist; das Pixelraster bleibt unabhängig ein- und ausschaltbar.
-- [ ] **Step 3:** Commit `feat: Kachel-Raster wird über dem Bild gezeichnet`.
+- [x] **Step 1:** Implementieren, `gridLines`/`gridVisible` aus Task 1 nutzen. Linien auf den sichtbaren Bereich der Fläche beschneiden (Clip wie beim Schachbrett).
+- [x] **Step 2:** Manuell prüfen (`npm run dev`): 8er-Raster mit Versatz bei Zoom 1, 4 und 16; Bild, dessen Größe kein Vielfaches der Kachelgröße ist; das Pixelraster bleibt unabhängig ein- und ausschaltbar.
+- [x] **Step 3:** Commit `feat: Kachel-Raster wird über dem Bild gezeichnet`.
 
 ### Task 4: Einrasten (reine Funktionen)
 
