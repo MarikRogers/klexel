@@ -63,6 +63,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
       ${btn('copy', 'Kopieren', ICON.copy)}
       ${btn('cut', 'Ausschneiden', ICON.cut)}
       ${btn('paste', 'Einfügen', ICON.paste)}
+      ${btn('duplicate', 'Duplizieren', ICON.duplicateSel)}
       ${btn('delete', 'Löschen', ICON.trash)}
       ${btn('flipH', 'Horizontal spiegeln', ICON.flipH)}
       ${btn('flipV', 'Vertikal spiegeln', ICON.flipV)}
@@ -87,6 +88,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
     copy: s => { s.copy(); },
     cut: s => warn(s.cut()),
     paste: s => warn(s.paste(...deps.getPasteCenter())),
+    duplicate: s => warn(s.duplicate()),
     delete: s => warn(s.delete()),
     flipH: s => warn(s.flip('h')),
     flipV: s => warn(s.flip('v')),
@@ -132,7 +134,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    for (const name of ['none', 'copy', 'cut', 'delete', 'flipH', 'flipV', 'rotate']) {
+    for (const name of ['none', 'copy', 'cut', 'duplicate', 'delete', 'flipH', 'flipV', 'rotate']) {
       act(name).disabled = !s.hasSelection;
     }
     act('paste').disabled = !s.clip;

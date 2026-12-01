@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shortcutFor, selectionShortcutFor, isTypingTarget } from './shortcuts';
+import { shortcutFor, selectionShortcutFor, isTypingTarget, SELECTION_SHORTCUT_LABEL } from './shortcuts';
 
 const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) =>
   ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods });
@@ -34,6 +34,14 @@ describe('selectionShortcutFor', () => {
     expect(selectionShortcutFor(key('X', { ctrlKey: true }))).toBe('cut');
     expect(selectionShortcutFor(key('v', { metaKey: true }))).toBe('paste');
     expect(selectionShortcutFor(key('a', { ctrlKey: true }))).toBe('all');
+  });
+
+  it('Strg+D und Cmd+D duplizieren; mit Umschalt oder ohne Modifier nicht', () => {
+    expect(selectionShortcutFor(key('d', { ctrlKey: true }))).toBe('duplicate');
+    expect(selectionShortcutFor(key('D', { metaKey: true }))).toBe('duplicate');
+    expect(selectionShortcutFor(key('d', { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(selectionShortcutFor(key('d'))).toBeNull();
+    expect(SELECTION_SHORTCUT_LABEL.duplicate).toBe('Strg+D');
   });
 
   it('maps Delete, Backspace and Escape', () => {

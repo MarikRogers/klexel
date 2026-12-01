@@ -95,16 +95,18 @@
 ### Task 4: Duplizieren-Button und Kürzel
 
 **Files:**
-- Modify: `packages/klexel/src/ui/selectionBar.ts`. Button `data-act="duplicate"` mit `ICON.duplicate` und Titel „Duplizieren (Strg+D)", nach „Einfügen". Aktion `s => warn(s.duplicate())`; deaktiviert ohne Auswahl wie `copy`.
+- Modify: `packages/klexel/src/ui/selectionBar.ts`. Button `data-act="duplicate"` mit eigenem Symbol `ICON.duplicateSel` und Titel „Duplizieren (Strg+D)", nach „Einfügen". Aktion `s => warn(s.duplicate())`; deaktiviert ohne Auswahl wie `copy`.
 - Modify: `packages/klexel/src/ui/shortcuts.ts`. `SelectionShortcut` um `'duplicate'` erweitern (Strg/Cmd+D) und die Beschriftung ergänzen. In `klexel.ts` prüfen, dass das Kürzel den Browser-Standard (Lesezeichen) per `preventDefault` unterdrückt; der vorhandene Pfad über `selectionShortcutFor` macht das voraussichtlich schon.
 - Test: `packages/klexel/src/ui/shortcuts.test.ts` (Strg+D, Cmd+D, Strg+Umschalt+D → null, D allein → null)
 
-- [ ] **Step 1:** Tests, **Step 2:** FAIL, **Step 3:** Implementieren, **Step 4:** PASS + Typprüfung.
-- [ ] **Step 5:** Manuell prüfen:
+- [x] **Step 1:** Tests, **Step 2:** FAIL, **Step 3:** Implementieren, **Step 4:** PASS + Typprüfung.
+- [x] **Step 5:** Manuell prüfen:
   - Kachel wählen, Duplizieren, an eine andere Kachel ziehen (Einrasten hart), Absetzen: Original und Kopie sind da.
   - Zweimal Duplizieren hintereinander ergibt drei Exemplare.
   - Die Auswahlleiste passt im Hochformat noch: Die Zeile scrollt, ✓ bleibt erreichbar.
-- [ ] **Step 6:** Commit `feat: Duplizieren-Button und Strg+D in der Auswahlleiste`.
+- [x] **Step 6:** Commit `feat: Duplizieren-Button und Strg+D in der Auswahlleiste`.
+
+> Umgesetzt mit eigenem Symbol (`ICON.duplicateSel`, Kopieren-Symbol mit Plus), weil `ICON.duplicate` dem Kopieren-Symbol der Leiste gleicht. Strg+D: Der vorhandene Tastaturpfad ruft `preventDefault` auf (im Browser geprüft, `defaultPrevented` = true).
 
 ### Task 5: Stempeln in der Sitzung
 
