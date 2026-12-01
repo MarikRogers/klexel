@@ -15,7 +15,10 @@ export interface Effects {
   strokeEnd(commit: boolean): boolean;
   /** true, wenn die Füllung etwas verändert hat (ein Undo-Schritt entstanden ist) */
   fill(x: number, y: number): boolean;
-  pick(x: number, y: number): void;
+  /** true, wenn eine Farbe übernommen wurde (nicht bei transparentem Pixel) */
+  pick(x: number, y: number): boolean;
+  /** nach erfolgreicher Pipette: Wechsel zum letzten Malwerkzeug; liefert die Rücknahme dieses Wechsels */
+  afterPick(): (() => void) | null;
   shapePreview(a: Pt, b: Pt): void;
   shapeCommit(): void;
   shapeCancel(): void;
@@ -158,8 +161,10 @@ export class PrecisionSession {
       if (isTap && pushed) this.undoTap = () => this.fx.dropLast();
     } else if (this.tool === 'picker') {
       const prev = this.fx.getColor();
-      this.fx.pick(x, y);
-      if (isTap) this.undoTap = () => this.fx.setColor(prev);
+      if (!this.fx.pick(x, y)) return;
+      // Der Wechsel ruft setTool auf (leert undoTap), deshalb wird undoTap erst danach gesetzt
+      const back = this.fx.afterPick();
+      if (isTap) this.undoTap = () => { this.fx.setColor(prev); back?.(); };
     }
   }
 }

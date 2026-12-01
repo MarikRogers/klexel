@@ -12,7 +12,11 @@ class Fake implements Effects {
   strokePoint(x: number, y: number) { this.log.push(`point:${x},${y}`); }
   strokeEnd(commit: boolean) { this.log.push(`end:${commit}`); return commit && !this.noChange; }
   fill(x: number, y: number) { this.log.push(`fill:${x},${y}`); return !this.noChange; }
-  pick(x: number, y: number) { this.log.push(`pick:${x},${y}`); this.color = 99; }
+  pickable = true;
+  /** Wird vom Test gesetzt, um den Werkzeugwechsel der App nachzubilden */
+  onAfterPick: () => (() => void) | null = () => null;
+  pick(x: number, y: number) { this.log.push(`pick:${x},${y}`); if (!this.pickable) return false; this.color = 99; return true; }
+  afterPick() { this.log.push('afterPick'); return this.onAfterPick(); }
   shapePreview(a: Pt, b: Pt) { this.log.push(`preview:${a}>${b}`); }
   shapeCommit() { this.log.push('commit'); }
   shapeCancel() { this.log.push('cancelShape'); }
@@ -178,11 +182,36 @@ describe('PrecisionSession: Füllen und Pipette', () => {
     const { fx, s } = make('picker');
     s.setMode('draw'); fx.log.length = 0;
     tap(s, 35, 35, 0);
-    expect(fx.calls).toEqual(['pick:3,3']);
+    expect(fx.calls).toEqual(['pick:3,3', 'afterPick']);
     expect(fx.color).toBe(99);
     tap(s, 35, 35, 150);
     expect(fx.color).toBe(7);
     expect(fx.calls).toContain('setColor:7');
+  });
+});
+
+describe('PrecisionSession: Pipette wechselt zum Malwerkzeug', () => {
+  it('nach dem Aufnehmen wechselt die App zum Stift; Doppeltipp nimmt Farbe und Wechsel zurück', () => {
+    const { fx, s } = make('picker');
+    fx.onAfterPick = () => { s.setTool('pen'); fx.log.push('tool:pen'); return () => { s.setTool('picker'); fx.log.push('tool:picker'); }; };
+    s.setMode('draw'); fx.log.length = 0;
+    tap(s, 35, 35, 0);
+    expect(fx.calls).toEqual(['pick:3,3', 'afterPick', 'tool:pen']);
+    expect(fx.color).toBe(99);
+    tap(s, 35, 35, 150);
+    expect(fx.color).toBe(7);
+    expect(fx.calls).toContain('tool:picker');
+    expect(fx.calls).toContain('end:false'); // angefangener Stiftstrich wird verworfen
+    expect(s.mode).toBe('move');
+  });
+
+  it('transparentes Pixel: kein Wechsel, Pipette bleibt', () => {
+    const { fx, s } = make('picker');
+    fx.pickable = false;
+    s.setMode('draw'); fx.log.length = 0;
+    tap(s, 35, 35, 0);
+    expect(fx.calls).toEqual(['pick:3,3']);
+    expect(fx.color).toBe(7);
   });
 });
 
@@ -244,6 +273,6 @@ describe('PrecisionSession: gesperrte Ebene', () => {
     expect(fx.calls.filter(l => l.startsWith('preview') || l === 'commit')).toEqual([]);
     s.setTool('picker'); s.setMode('draw'); fx.log.length = 0;
     tap(s, 35, 35, 2000);
-    expect(fx.calls).toEqual(['pick:3,3']);
+    expect(fx.calls).toEqual(['pick:3,3', 'afterPick']);
   });
 });

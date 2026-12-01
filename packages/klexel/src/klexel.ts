@@ -38,6 +38,7 @@ import { encodeKlexel, decodeKlexel } from './storage/projectCodec';
 import { thumbnailPixels, rgbaToPngDataUrl } from './storage/thumbnail';
 import type { SavedState } from './storage/state';
 import type { AreaHost, AreaHandle } from '@suite/shared';
+import { isPaintTool, type PaintTool } from './tools/paintTools';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -120,6 +121,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   let palette: Color[] = [...PICO8];
   let color: Color = palette[8];
   let tool: ToolName = 'pen';
+  // Ziel des automatischen Wechsels nach der Pipette
+  let lastPaintTool: PaintTool = 'pen';
   const session = new SelectionSession(() => doc, () => history);
   let selMode: 'replace' | 'add' | 'subtract' = 'replace';
   let selShape: 'rect' | 'lasso' | 'wand' = 'rect';
@@ -143,7 +146,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     strokePoint: (x, y) => stroke.point(x, y, paintColor()),
     strokeEnd: commit => { const pushed = endStroke(commit); if (commit) scheduleSave(); return pushed; },
     fill: (x, y) => { history.begin(); floodFill(doc, history, x, y, color); const pushed = history.commit(); scheduleSave(); return pushed; },
-    pick: (x, y) => { const c = doc.getComposite(x, y); if (c) { color = c; renderSwatches(); } },
+    pick: (x, y) => pickAt(x, y),
+    afterPick: () => switchAfterPick(),
     shapePreview: (a, b) => { shapeStart = a; shapeEnd = b; updateShapePreview(); },
     shapeCommit: () => commitShape(),
     shapeCancel: () => cancelShape(),
@@ -456,8 +460,9 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const [x, y] = view.toDoc(cx, cy);
     if (tool === 'select') { selectionDown(cx, cy, x, y); refresh(); return; }
     if (tool === 'picker') {
-      const c = doc.getComposite(x, y);
-      if (c) { color = c; renderSwatches(); }
+      // Weitere Bewegung und Loslassen malen nicht: drawing/shapeStart bleiben leer
+      if (pickAt(x, y)) switchAfterPick();
+      refresh();
       return;
     }
     const reason = doc.drawBlockReason();
@@ -518,21 +523,38 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   }, { passive: false });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
+  function selectTool(next: ToolName): void {
+    settleSelection();
+    if (tool === 'select' && next !== 'select') { session.deselect(); cancelSelGesture(); }
+    endStroke(false); cancelShape();
+    tool = next;
+    if (isPaintTool(next)) lastPaintTool = next;
+    precision.setTool(tool);
+    root.querySelectorAll<HTMLElement>('[data-tool]').forEach(x => x.classList.toggle('active', x.dataset.tool === next));
+    $('fillMode').hidden = !(tool === 'rect' || tool === 'ellipse');
+    $('brushWrap').hidden = !(tool === 'pen' || tool === 'eraser');
+    selectionBar.setVisible(tool === 'select');
+    refresh();
+  }
+
+  /** Übernimmt die Farbe unter (x, y); false bei transparentem Pixel oder außerhalb des Bildes. */
+  function pickAt(x: number, y: number): boolean {
+    const c = doc.getComposite(x, y);
+    if (!c) return false;
+    color = c; renderSwatches();
+    return true;
+  }
+
+  /** Nach erfolgreicher Pipette zum zuletzt benutzten Malwerkzeug wechseln; liefert die Rücknahme des Wechsels. */
+  function switchAfterPick(): (() => void) | null {
+    if (tool !== 'picker') return null;
+    selectTool(lastPaintTool);
+    return () => selectTool('picker');
+  }
+
   // ---- Buttons ----
   root.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach(b => {
-    b.onclick = () => {
-      const next = b.dataset.tool as ToolName;
-      settleSelection();
-      if (tool === 'select' && next !== 'select') { session.deselect(); cancelSelGesture(); }
-      endStroke(false); cancelShape();
-      tool = b.dataset.tool as ToolName;
-      precision.setTool(tool);
-      root.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('active', x === b));
-      $('fillMode').hidden = !(tool === 'rect' || tool === 'ellipse');
-      $('brushWrap').hidden = !(tool === 'pen' || tool === 'eraser');
-      selectionBar.setVisible(tool === 'select');
-      refresh();
-    };
+    b.onclick = () => selectTool(b.dataset.tool as ToolName);
   });
   $<HTMLInputElement>('brushSize').oninput = e => {
     brushSize = Number((e.currentTarget as HTMLInputElement).value) || 1;
