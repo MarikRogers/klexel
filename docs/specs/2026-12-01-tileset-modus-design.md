@@ -1,6 +1,6 @@
 # Tileset-Modus – Design (Entwurf)
 
-Stand: 2026-12-01 · Status: **abgestimmt** · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
+Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–2 umgesetzt** (Plan `../plans/2026-12-01-tileset-raster-einrasten.md`) · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
 
 ## Ziel
 

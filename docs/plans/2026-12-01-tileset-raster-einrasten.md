@@ -140,6 +140,9 @@
 
 ### Task 8: Abschluss
 
-- [ ] Gesamter Testlauf und Typprüfung grün.
-- [ ] Manueller Durchgang mit einem 128×64-Tileset und 16er-Kacheln: Raster an, Kachel auswählen, an eine andere Stelle ziehen (hart), auf 32×16 skalieren, absetzen, speichern, neu laden.
-- [ ] Spec-Abschnitte 1–2 bei Abweichungen nachziehen.
+- [x] Gesamter Testlauf und Typprüfung grün.
+- [x] Manueller Durchgang mit einem 128×64-Tileset und 16er-Kacheln: Raster an, Kachel auswählen, an eine andere Stelle ziehen (hart), auf 32×16 skalieren, absetzen, speichern, neu laden.
+- [x] Spec-Abschnitte 1–2 bei Abweichungen nachziehen.
+
+> Ergebnis 2026-12-01: Tests aller Pakete grün (Klexel 589, gesamt 1544), Typprüfung fehlerfrei. Durchgang im Browser (Desktop 1000×800) nur über die Oberfläche: neues Projekt 128×64 → Raster per Tipp an (16×16, hart) → Kachel (0,0) gefüllt → kleines Rechteck aufgezogen (deckt die Kachel ab) → nach Kachel (2,1) gezogen → Balken e auf 32×16 → Absetzen → Inhalt 32×16 an (32,16), Quelle leer → Neuladen: Größe, Raster und Inhalt unverändert, Button aktiv. Nicht geprüft: echtes Handy (langes Drücken unter iOS Safari).
+
