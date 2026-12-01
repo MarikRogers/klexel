@@ -43,16 +43,16 @@
 - `gridLines(grid, width, height): { xs: number[]; ys: number[] }`
 - `gridVisible(grid, zoom): boolean`
 
-- [ ] **Step 1: Tests schreiben:**
+- [x] **Step 1: Tests schreiben:**
   - `parseTileGrid` akzeptiert gültige Werte, lehnt `w = 0` und `w > MAX_SIZE` ab, lehnt einen unbekannten `snap` ab und normalisiert `ox = 18` bei `w = 16` zu `2`.
   - `tileAt` mit Versatz und negativen Koordinaten (`x = -1`, `ox = 0`, `w = 8` → `col = -1`).
   - `tileRect` ist die Umkehrung von `tileAt`.
   - `gridLines` enthält 0 bzw. die Bildkante, wenn sie auf einer Linie liegen, und nur Linien innerhalb des Bildes.
   - `gridVisible` bei `8 · zoom = 3` → false, bei `4` → true, bei `on = false` → false.
-- [ ] **Step 2:** `npx vitest run src/tiles/grid.test.ts` (in `packages/klexel`) → FAIL.
-- [ ] **Step 3:** Implementieren.
-- [ ] **Step 4:** Test → PASS, `npm run typecheck`.
-- [ ] **Step 5:** Commit: zuerst die Docs (`docs: Spec und Plan für den Tileset-Modus`), dann `feat: Geometrie für das Kachel-Raster`.
+- [x] **Step 2:** `npx vitest run src/tiles/grid.test.ts` (in `packages/klexel`) → FAIL.
+- [x] **Step 3:** Implementieren.
+- [x] **Step 4:** Test → PASS, `npm run typecheck`.
+- [x] **Step 5:** Commit: zuerst die Docs (`docs: Spec und Plan für den Tileset-Modus`), dann `feat: Geometrie für das Kachel-Raster`.
 
 ### Task 2: Speichern und Laden
 
