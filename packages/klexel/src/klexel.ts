@@ -39,6 +39,7 @@ import { thumbnailPixels, rgbaToPngDataUrl } from './storage/thumbnail';
 import type { SavedState } from './storage/state';
 import type { AreaHost, AreaHandle } from '@suite/shared';
 import { isPaintTool, type PaintTool } from './tools/paintTools';
+import { snapMove, snapRect } from './tiles/snap';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -270,7 +271,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   // oder Rechteck aufziehen; darunter ist es ein Tap (Abwählen bzw. nichts).
   let selGesture:
     | { kind: 'pending'; sx: number; sy: number; x: number; y: number; inside: boolean; path?: Array<[number, number]> }
-    | { kind: 'move'; x: number; y: number }
+    // box: Auswahlrechteck beim Start, x0/y0: Startpunkt (Dokumentpixel); daraus die ungerastete Wunschposition
+    | { kind: 'move'; box: Box; x0: number; y0: number }
     | { kind: 'rect'; x0: number; y0: number; x1: number; y1: number }
     | { kind: 'lasso'; points: Array<[number, number]> }
     | { kind: 'scale'; handle: HandleId; start: Box; base: Floating | null; wasFloating: boolean; sx: number; sy: number }
@@ -346,7 +348,11 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       if (g.path) appendPathPoint(g.path, x, y); // Lasso sammelt ab Pointerdown, zeigt aber erst über der Schwelle
       if (!exceedsTapThreshold(g.sx, g.sy, sx, sy)) return;
       const k = classifyGesture(selShape, selMode, g.inside, true);
-      if (k === 'move') g = selGesture = { kind: 'move', x: g.x, y: g.y };
+      if (k === 'move') {
+        const box = selectionBox();
+        if (!box) { selGesture = null; return; }
+        g = selGesture = { kind: 'move', box, x0: g.x, y0: g.y };
+      }
       else if (k === 'lasso') g = selGesture = { kind: 'lasso', points: g.path ?? [[g.x, g.y]] };
       else if (k === 'rect') g = selGesture = { kind: 'rect', x0: g.x, y0: g.y, x1: g.x, y1: g.y };
       else { selGesture = null; return; } // Zauberstab reagiert nur auf Tippen
@@ -357,16 +363,19 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       return;
     }
     if (g.kind === 'rect') {
-      g.x1 = x; g.y1 = y; view.selectionPreview = { kind: 'rect', x0: g.x0, y0: g.y0, x1: x, y1: y };
+      g.x1 = x; g.y1 = y; view.selectionPreview = { kind: 'rect', ...snapRect(g, doc.tileGrid, view.zoom) };
       return;
     }
-    const dx = x - g.x, dy = y - g.y;
+    // Ziel immer aus der Wunschposition (Start + Fingerweg), nicht aus der gerasteten Zwischenlage: kein Drift
+    const target = snapMove({ ...g.box, x: g.box.x + x - g.x0, y: g.box.y + y - g.y0 }, doc.tileGrid, view.zoom);
+    const cur = selectionBox();
+    if (!cur) return;
+    const dx = target.x - cur.x, dy = target.y - cur.y;
     if (!dx && !dy) return;
     const r = session.moveBy(dx, dy);
     if (r === 'locked' || r === 'hidden') {
       showToast(r === 'locked' ? 'Ebene gesperrt' : 'Ebene ausgeblendet'); selGesture = null; return;
     }
-    g.x = x; g.y = y;
   }
 
   function selectionUp(): void {
@@ -385,7 +394,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       return;
     }
     if (g.kind !== 'rect') return;
-    session.select(Selection.rect(doc.width, doc.height, g.x0, g.y0, g.x1, g.y1), selMode);
+    const r = snapRect(g, doc.tileGrid, view.zoom);
+    session.select(Selection.rect(doc.width, doc.height, r.x0, r.y0, r.x1, r.y1), selMode);
     scheduleSave();
   }
 

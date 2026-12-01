@@ -110,9 +110,11 @@
 **Files:**
 - Modify: `packages/klexel/src/klexel.ts` (`selGesture` `move`: statt `{ x, y }` zusätzlich die Startbox und den Startpunkt der Geste speichern: `{ kind: 'move'; startBox: Box; x0; y0 }`. In `selectionMove` die Wunschbox `startBox + (x − x0, y − y0)` mit ungerundeten Dokumentkoordinaten bilden. Diese kommen aus `view.toDoc`; prüfen, ob es ganze Zahlen liefert, und sonst eine ungerundete Variante ergänzen. Dann `snapMove` aufrufen und `session.moveBy(target − aktuell)`. Beim `rect`-Zweig die Vorschau und das Ergebnis durch `snapRect` schicken.)
 
-- [ ] **Step 1:** Implementieren; ohne Raster muss das Verhalten bitgenau gleich bleiben (bestehende Tests in `gestures.test.ts`/`sessionCore.test.ts` laufen unverändert).
-- [ ] **Step 2:** Manuell prüfen: 16er-Raster, Auswahl einer Kachel, Verschieben in den Modi hart, magnetisch und aus; langsames Ziehen über eine Linie bei „magnetisch" klebt nicht; Rechteck hart deckt Kacheln ab; gesperrte Ebene zeigt weiter den Hinweis.
-- [ ] **Step 3:** Commit `feat: Auswahl rastet beim Verschieben und Aufziehen ein`.
+- [x] **Step 1:** Implementieren; ohne Raster muss das Verhalten bitgenau gleich bleiben (bestehende Tests in `gestures.test.ts`/`sessionCore.test.ts` laufen unverändert).
+- [x] **Step 2:** Manuell prüfen: 16er-Raster, Auswahl einer Kachel, Verschieben in den Modi hart, magnetisch und aus; langsames Ziehen über eine Linie bei „magnetisch" klebt nicht; Rechteck hart deckt Kacheln ab; gesperrte Ebene zeigt weiter den Hinweis.
+- [x] **Step 3:** Commit `feat: Auswahl rastet beim Verschieben und Aufziehen ein`.
+
+> Umgesetzt mit ganzzahligen Dokumentkoordinaten (Start-Box + Fingerweg aus `view.toDoc`); ohne Raster ist das identisch mit dem bisherigen Verhalten. Beobachtung beim Test: Bei hohem Zoom (z. B. 14) ist die magnetische Schwelle kleiner als ein Dokumentpixel, magnetisch wirkt dort wie „aus". Das folgt aus der Spec (Schwelle in Bildschirmpixeln).
 
 ### Task 6: Skalieren mit Einrasten
 
