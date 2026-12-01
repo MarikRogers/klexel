@@ -30,6 +30,8 @@ export class SelectionSession {
   private liftTarget = { layerId: 0, frameId: 0 };
   private clipboard: Clip | null = null;
   private placed: Selection | null = null;
+  /** Offene Stempel-Transaktion (stampBegin … stampEnd/stampCancel) */
+  private stamping = false;
 
   constructor(private getDoc: () => PixelDocument, private getHistory: () => History) {}
 
@@ -290,8 +292,58 @@ export class SelectionSession {
     return { pixels, mask: cmask, w: b.w, h: b.h };
   }
 
+  /**
+   * Beginnt einen Stempelzug: setzt eine schwebende Auswahl ab und öffnet eine History-Transaktion.
+   * Alle stampAt bis stampEnd bilden einen Undo-Schritt. Die Auswahlmaske bleibt unverändert.
+   */
+  stampBegin(): LiftResult {
+    if (!this.clipboard) return 'none';
+    const block = this.getDoc().drawBlockReason();
+    if (block) return block;
+    this.commit();
+    this.getHistory().begin();
+    this.stamping = true;
+    return 'ok';
+  }
+
+  /** Setzt die Zwischenablage mit linker oberer Ecke bei (x, y): Maske und Blending wie beim Absetzen. */
+  stampAt(x: number, y: number): void {
+    const clip = this.clipboard;
+    if (!this.stamping || !clip) return;
+    const doc = this.getDoc();
+    const history = this.getHistory();
+    const cel = doc.cel(doc.activeId, doc.currentFrameId);
+    for (let cy = 0; cy < clip.h; cy++) {
+      for (let cx = 0; cx < clip.w; cx++) {
+        const i = cy * clip.w + cx;
+        const px = clip.pixels[i];
+        if (clip.mask[i] === 0 || (px & 255) === 0) continue;
+        const tx = x + cx, ty = y + cy;
+        if (!doc.inBounds(tx, ty)) continue;
+        history.set(tx, ty, blendOver(cel?.[ty * doc.width + tx] ?? 0, px, 100));
+      }
+    }
+  }
+
+  /** Schließt den Stempelzug ab; true, wenn ein Undo-Schritt entstanden ist. */
+  stampEnd(): boolean {
+    if (!this.stamping) return false;
+    this.stamping = false;
+    return this.getHistory().commit();
+  }
+
+  /** Verwirft den Stempelzug (z. B. zweiter Finger) ohne Spuren in Bild und History. */
+  stampCancel(): void {
+    if (!this.stamping) return;
+    this.stamping = false;
+    this.getHistory().cancel();
+  }
+
+  get isStamping(): boolean { return this.stamping; }
+
   reset(): void {
     const history = this.getHistory();
+    this.stamping = false;
     if (history.strokeOpen) history.cancel();
     this.mask = null;
     this.float = null;

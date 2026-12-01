@@ -119,14 +119,14 @@
   - Die vorhandene Auswahlmaske bleibt beim Stempeln unverändert.
 - Test: `packages/klexel/src/edit/sessionStamp.test.ts`
 
-- [ ] **Step 1: Tests schreiben.**
+- [x] **Step 1: Tests schreiben.**
   - Ein Stempel ist ein Undo-Schritt. Drei `stampAt` in einer Transaktion sind ein Schritt, Undo entfernt alle drei.
   - Die Maske gilt (Lasso-Form, nur maskierte Pixel). Transparente Pixel der Zwischenablage überschreiben nichts (Blending).
   - Über den Bildrand wird abgeschnitten, ohne Fehler.
   - `stampCancel` hinterlässt keine Änderung und keinen Undo-Schritt.
   - Eine schwebende Auswahl wird vor dem Stempeln abgesetzt (eigener Schritt).
   - Ohne Zwischenablage kommt `none`; gesperrte oder ausgeblendete Ebene liefert `locked`/`hidden` ohne Änderung.
-- [ ] **Step 2:** FAIL. **Step 3:** Implementieren. **Step 4:** PASS + Typprüfung. **Step 5:** Commit `feat: Stempeln in der Sitzung`.
+- [x] **Step 2:** FAIL. **Step 3:** Implementieren. **Step 4:** PASS + Typprüfung. **Step 5:** Commit `feat: Stempeln in der Sitzung`.
 
 ### Task 6: Stempelmodus (Umschalter und Geste)
 
