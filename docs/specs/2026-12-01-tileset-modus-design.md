@@ -1,6 +1,6 @@
 # Tileset-Modus – Design (Entwurf)
 
-Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–3 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`); Gerätetest 2026-12-03 bestanden (Stempeln durch Ziehen bleibt, langes Drücken unter iOS Safari geht) · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
+Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–4 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`, `../plans/2026-12-03-tileset-werkbank.md`); Gerätetest Phase 1–3 am 2026-12-03 bestanden (Stempeln durch Ziehen bleibt, langes Drücken auf den Kacheln-Button unter iOS Safari geht); offen: Gerätetest Phase 4, Phase 5 · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
 
 ## Ziel
 
@@ -89,6 +89,13 @@ Eine eigene Ansicht **im Hauptbild** (Entscheidung 2026-12-03, statt eines Vollb
 - **Technik (Vorschlag):** Die Werkbank ist intern ein temporäres `PixelDocument` (3w × 3h). Beim Öffnen und nach jedem Strich wird es aus den Quellkacheln gefüllt. Am Ende eines Strichs (für Live-Wrap bei jedem Pointermove) werden **nur die geänderten Pixel** per Diff in die Quellen geschrieben, als **ein** History-Schritt im echten Dokument. Danach werden alle Plätze neu gefüllt. Steht dieselbe Quelle in mehreren Plätzen und malt ein Strich darin widersprüchlich, gewinnt der zuletzt geschriebene Pixel. Vorteil: Alle vorhandenen Werkzeuge funktionieren ohne Umbau.
 - Bearbeitet wird die **aktive Ebene im aktuellen Frame**; angezeigt wird das Gesamtbild. Gesperrte oder ausgeblendete Ebene: Bearbeiten ist blockiert, die Vorschau bleibt.
 - Die Belegung der Plätze wird **nicht** gespeichert (gilt nur für die Sitzung).
+
+**Umgesetzt 2026-12-03** (Plan `../plans/2026-12-03-tileset-werkbank.md`). Abweichungen von diesem Abschnitt:
+- **Darstellung im Hauptbild** statt Vollbild-Overlay (siehe oben). Während die Werkbank offen ist, sind Ebenen, Frames, Datei-Aktionen, der Kacheln-Button und das Auswahlwerkzeug gesperrt.
+- **Technik:** Statt Diff am Strichende schreibt eine eigene History der Werkbank (`BenchHistory`) jeden Pixel sofort in die echte History des Blatts. Plätze mit derselben Quelle werden sofort gespiegelt (Live-Wrap), ein Strich ist ein Undo-Schritt. Pixel ohne Quelle (leerer Platz, außerhalb des Bildes) bleiben bis zum Strichende nur in der Werkbank. Gespiegelt wird immer der tatsächliche Blatt-Wert, damit Werkbank und Blatt nicht auseinanderlaufen; sonst konnte der Flood-Fill endlos laufen.
+- **Belegen der Nachbarplätze** über den Umschalter „Plätze“: Tipp auf einen Platz öffnet das Mini-Blatt.
+- Die **Naht-Werkbank** (zwei Plätze, auch entfernte Kacheln) ist neben dem Kontextmenü-Einstieg vollwertig nutzbar. Die Wrap-Vorschau ist ein reines Ansichtsfenster.
+- **Rechte Maustaste** im Auswahlwerkzeug: Rechtsklick auf eine Kachel öffnet das Kachelmenü wie langes Drücken. Ein Tipp oder Aufziehen mit rechts entfällt.
 
 ## 5. Automatisch mischen
 

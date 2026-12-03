@@ -298,7 +298,7 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
 
 ### Task 6: Abschluss
 
-- [ ] Alle Tests und Typprüfung; Durchgang im Browser nur über die Oberfläche:
+- [x] Alle Tests und Typprüfung; Durchgang im Browser nur über die Oberfläche:
   - 128×64, Raster 16
   - Kachel per Tipp wählen → Kachel… → Werkbank öffnen → Wrap → Strich über den Rand
   - Nachbarn → Platz belegen → Strich über die Naht
@@ -306,5 +306,20 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
   - Langes Drücken auf eine andere Kachel → Naht rechts mit … → Strich
   - Undo/Redo
   - Neuladen
-- [ ] Spec: Phase 4 als umgesetzt markieren und die Abweichung „Hauptbild statt Overlay" eintragen. Plan: Ergebnis notieren.
-- [ ] Offen halten: Gerätetest (langes Drücken auf der Zeichenfläche unter iOS Safari, Platzbedarf im Querformat).
+- [x] Spec: Phase 4 als umgesetzt markieren und die Abweichung „Hauptbild statt Overlay" eintragen. Plan: Ergebnis notieren.
+- [x] Offen halten: Gerätetest (langes Drücken auf der Zeichenfläche unter iOS Safari, Platzbedarf im Querformat).
+
+> Ergebnis 2026-12-03: Tests aller Pakete grün (Klexel 684, gesamt 1639), Typprüfung fehlerfrei.
+>
+> Durchgang im Browser (Desktop 1000×800) über die Oberfläche; der Debug-Haken diente nur zum Lesen von Ansicht und Pixeln, danach entfernt. 128×64, Raster 16, Punkte (24,24) und (88,40):
+> - Kachel (1,1) per Tipp → Kachel… → Werkbank öffnen → Wrap. Linie (28,20)→(35,20) setzt in (1,1) x 28–31 und x 16–19 (Zeile 20).
+> - Nachbarn → Plätze → rechter Platz mit (5,2) belegt. Linie über die Naht (Zeile 26) setzt (1,1) x 29–31/Zeile 26 und (5,2) x 80–82/Zeile 42.
+> - Fertig.
+> - Langes Drücken (700 ms) auf (6,0) → Menü „Kachel 6, 0“ → Naht rechts mit … → (2,3) → „Naht 6, 0 | 2, 3“. Linie über die Naht setzt (6,0) x 109–111/Zeile 8 und (2,3) x 32–34/Zeile 56.
+> - Fertig. 3× Undo → nur noch die beiden Ausgangspunkte; 3× Redo → Stand wie vorher.
+> - Neuladen: Pixel gleich, keine Werkbank, Raster an.
+>
+> Offen (Gerätetest):
+> - Langes Drücken auf der Zeichenfläche unter iOS Safari und Android (dort auch: kein doppeltes Menü durch das System-Kontextmenü).
+> - Platzbedarf im Querformat und auf kleinen Telefonen (bei 360×640 im Hochformat ist die Fläche nur etwa 128 px hoch).
+
