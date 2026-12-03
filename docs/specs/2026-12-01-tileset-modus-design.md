@@ -1,6 +1,6 @@
 # Tileset-Modus – Design (Entwurf)
 
-Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–4 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`, `../plans/2026-12-03-tileset-werkbank.md`); Gerätetest Phase 1–3 am 2026-12-03 bestanden (Stempeln durch Ziehen bleibt, langes Drücken auf den Kacheln-Button unter iOS Safari geht); eingeschoben vor Phase 5 und umgesetzt 2026-12-03: Leinwandgröße ändern und Tileset anlegen im Dialog „Neu“ (`../plans/2026-12-03-leinwand-tileset-anlegen.md`); offen: Gerätetest Phase 4 und des Dialogs „Neu“; dann Phase 5 · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
+Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–4 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`, `../plans/2026-12-03-tileset-werkbank.md`); Gerätetest Phase 1–3 am 2026-12-03 bestanden (Stempeln durch Ziehen bleibt, langes Drücken auf den Kacheln-Button unter iOS Safari geht); eingeschoben vor Phase 5 und umgesetzt 2026-12-03: Leinwandgröße ändern und Tileset anlegen im Dialog „Neu“ (`../plans/2026-12-03-leinwand-tileset-anlegen.md`); offen: Gerätetest Phase 4 und des Dialogs „Neu“; Phase 5 geplant (`../plans/2026-12-03-tileset-mischen.md`) · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
 
 ## Ziel
 
@@ -105,6 +105,8 @@ Ein Werkzeug in der Werkbank: Man tippt eine **Naht** zwischen zwei belegten Pl�
 - Wirkung: Innerhalb des Bandes wird jedes Pixel entweder aus A oder aus B übernommen; die Wahrscheinlichkeit für B steigt über das Band an. **Es entstehen keine neuen Farben**, die Pixelart bleibt sauber, und man kann danach von Hand nacharbeiten.
 - Ergebnis wie ein Strich: wird in die Quellkacheln geschrieben, ein Undo-Schritt, mit Live-Vorschau vor dem Bestätigen.
 - Reine Funktion (testbar): `blendSeam(a, b, w, h, axis, width, pattern, seed): { a: Uint32Array; b: Uint32Array }`.
+
+**Entschieden 2026-12-03 (vom Nutzer):** Einstieg über den Button **Übergang** in der Naht-Werkbank und über **„Übergang rechts/unten mit …“** im Kachelmenü; kein Antippen einzelner Nähte in der 3×3-Ansicht. Die **Seiten** sind wählbar: A, B oder beide (Vorgabe beide). Bedienung über eine **Leiste über der Fläche** mit Vorschau direkt in der Werkbank. Ein Pixel, das B nimmt, bekommt B an derselben Kachelkoordinate. Plan: `../plans/2026-12-03-tileset-mischen.md`.
 
 ## Tests (Vitest, Node)
 

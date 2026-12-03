@@ -1,0 +1,154 @@
+# Tileset-Modus, Phase 5 (Übergang erzeugen) – Implementation Plan
+
+> **For agentic workers:** Steps use checkbox (`- [ ]`) syntax for tracking. Arbeite die Tasks der Reihe nach ab; jeder Task endet grün (Tests + Typprüfung) und mit einem Commit.
+
+**Goal:** In der Naht-Werkbank erzeugt Klexel auf Knopfdruck einen Übergang zwischen zwei Kacheln (z. B. Gras → Weg). Dabei gilt:
+- Im Band entlang der Naht wird jedes Pixel entweder aus Kachel A oder aus Kachel B übernommen. **Neue Farben entstehen nicht.**
+- Die Wahrscheinlichkeit für B steigt über das Band an.
+- Das Muster ist wählbar: Bayer-Dithering, Rauschen oder Stufen.
+- Vor dem Übernehmen gibt es eine Live-Vorschau; das Übernehmen ist ein Undo-Schritt.
+
+**Architecture:**
+- **Reine Funktion** `blendSeam` in `packages/klexel/src/tiles/blend.ts`: zwei Kachel-Pixelarrays rein, zwei neue raus.
+- **Werkbank-Anbindung** in `tiles/blendBench.ts` (rein, testbar mit `BenchHistory`):
+  - Kacheln A und B aus dem Werkbank-Dokument lesen.
+  - Vorschau direkt in die Werkbank-Cels schreiben, **ohne History und ohne Blatt**. Abbrechen füllt die Werkbank neu (`refill`).
+  - Übernehmen schreibt die geänderten Pixel über `BenchHistory` ins Blatt (ein Undo-Schritt).
+- **UI:** eine Übergangs-Leiste (`ui/blendBar.ts`) an der Stelle der Werkbank-Leiste, dazu der Button „Übergang“ in der Werkbank-Leiste (nur Naht) und zwei Einträge im Kachelmenü.
+
+**Tech Stack:** TypeScript, Vite, Vitest (Node, ohne DOM), keine neuen Abhängigkeiten.
+
+**Spec:** `../specs/2026-12-01-tileset-modus-design.md`, Abschnitt 5. Baut auf Phase 4 (Werkbank) auf.
+
+## Entscheidungen (vom Nutzer, 2026-12-03)
+
+- **Einstieg:**
+  - In der **Naht-Werkbank** gibt es in der Werkbank-Leiste den Button **Übergang**. Die Naht ist dort eindeutig: A links/oben, B rechts/unten.
+  - Im **Kachelmenü** kommen dazu **„Übergang rechts mit …“** und **„Übergang unten mit …“**. Beide wählen den Partner im Mini-Blatt, öffnen die Naht-Werkbank und starten gleich den Übergang.
+  - In der Nachbarn- und Wrap-Ansicht gibt es keinen Übergang (kein Antippen einzelner Nähte).
+- **Seiten wählbar: A, B oder beide** (Vorgabe: beide). Mit „nur B“ wird B zur Übergangskachel und A bleibt unberührt, auch dort, wo A sonst im Tileset vorkommt.
+- **Bedienung über eine Leiste über der Fläche**, nicht modal. Die Vorschau erscheint direkt in der Werkbank; Zoom und Verschieben gehen weiter.
+
+## Global Constraints
+
+- **Was wird bearbeitet:** wie in der Werkbank die **aktive Ebene im aktuellen Frame**. Bei gesperrter oder ausgeblendeter Ebene lässt sich der Übergang nicht starten; es erscheint der bekannte Hinweis.
+- **Band und Wahrscheinlichkeit:**
+  - **Achse:** `right` heißt A links, B rechts, die Naht ist senkrecht. `down` heißt A oben, B unten.
+  - **Breite** `k` gilt je Seite. Bei „beide“ ist das Band `2k` Pixel breit, halb in A und halb in B. Bei nur einer Seite ist es `k` Pixel breit und liegt ganz in dieser Kachel.
+  - **Wahrscheinlichkeit für B:** An Bandposition `t` (0 = äußerster Rand auf der A-Seite) ist sie `(t + 0.5) / Bandbreite`. Ein Pixel nimmt B, wenn diese Zahl größer ist als die Schwelle des Musters an dieser Stelle.
+  - **Bereich von `k`:** 1 bis `floor(Kachelmaß quer zur Naht / 2)` bei „beide“, bis zum ganzen Kachelmaß bei einer Seite.
+- **Woher die Farbe kommt:** Nimmt ein Pixel „B“, bekommt es den Wert von B **an derselben Kachelkoordinate**. Ist B selbst nahtlos, setzt sich so seine Textur über die Naht fort. Ebenso bekommt ein Pixel, das „A“ nimmt, den Wert von A an derselben Koordinate. Pixel außerhalb des Bands bleiben unverändert. Transparente Pixel werden wie jede Farbe übernommen.
+- **Muster** (Schwelle je Pixel in `[0, 1)`, aus Kachelkoordinaten):
+  - **Bayer 2×2** und **Bayer 4×4:** geordnet, ohne Seed.
+  - **Rauschen:** pseudozufällig je Pixel aus `seed` und Koordinate.
+  - **Stufen:** eine Schwelle je Zeile bzw. Spalte längs der Naht aus `seed`. Das ergibt eine gezackte, aber pro Zeile einzige Kante.
+  - **Würfeln** erzeugt einen neuen Seed. Der Start-Seed ist zufällig, die Funktion selbst ist deterministisch.
+- **Während des Übergangs** (Leiste offen):
+  - Malen, Auswahl, Undo/Redo, Plätze und Modus der Werkbank sind gesperrt.
+  - Zoom und Verschieben gehen.
+  - **Esc** oder **Abbrechen** verwerfen die Vorschau, **Übernehmen** schreibt sie.
+  - Das Blatt bleibt bis zum Übernehmen unverändert. Speichern und Autosave sehen die Vorschau also nie.
+- **Übernehmen:**
+  - Nur geänderte Pixel, über `BenchHistory`, als ein Undo-Schritt.
+  - Pixel ohne Quelle, also außerhalb des Bildes bei angeschnittenen Randkacheln, gehen nicht ins Blatt.
+  - Ist A dieselbe Kachel wie B, gilt wie beim Malen in der Werkbank: der zuletzt geschriebene Pixel gewinnt.
+- Tests: `npm test` im Repo-Wurzelordner; Typprüfung `npm run typecheck`. Branch: `claude/gallant-hopper-37t4ea`.
+
+## Review Focus
+
+- `blendSeam`: nur Farben aus A und B an derselben Koordinate; Band genau so breit wie verlangt; Seiten „nur A“/„nur B“ lassen die andere Kachel bitgleich; `down` entspricht `right` mit vertauschten Achsen. → Task 1.
+- Vorschau berührt weder Blatt noch History; Abbrechen hinterlässt nichts; Übernehmen ist genau ein Undo-Schritt und schreibt nur in die Quellen. → Task 2.
+- Kein Weg, auf dem die Vorschau stehen bleibt: Werkbank schließen, Esc, Moduswechsel, Projektwechsel, Ebene sperren. → Task 3.
+
+---
+
+### Task 1: Reine Funktion `blendSeam`
+
+**Files:**
+- Create: `packages/klexel/src/tiles/blend.ts`
+- Test: `packages/klexel/src/tiles/blend.test.ts`
+
+**Steps:**
+- [ ] Tests zuerst, dann umsetzen:
+  - `type BlendPattern = 'bayer2' | 'bayer4' | 'noise' | 'steps'`
+  - `type BlendSides = 'both' | 'a' | 'b'`
+  - `blendSeam(a, b, w, h, axis: 'right' | 'down', opts: { width, pattern, seed, sides }): { a: Uint32Array; b: Uint32Array }`. Die Eingaben bleiben unverändert, die Ausgabe sind Kopien.
+  - `maxBlendWidth(w, h, axis, sides)`. Ein `width` außerhalb von 1..max wird begrenzt.
+  - `patternThreshold(pattern, seed, along, across)`, exportiert für Tests.
+- [ ] Tests:
+  - Jedes Ausgabepixel ist gleich `a[i]` oder `b[i]`. Außerhalb des Bands ist es unverändert.
+  - Bandbreite: Bei `k = 1` ändern sich nur die zwei Spalten an der Naht. Beim Maximum ist mit „beide“ die ganze Breite betroffen, die äußersten Spalten bleiben aber fast unverändert (Wahrscheinlichkeit `0.5 / Bandbreite`).
+  - Monoton: Der Anteil der B-Pixel je Bandspalte steigt (bei Bayer exakt, bei Rauschen im Mittel über eine große Kachel).
+  - `sides: 'a'`: `b` bitgleich zum Eingang. `sides: 'b'`: `a` bitgleich.
+  - Gleicher Seed → gleiches Ergebnis. Anderer Seed bei Rauschen → anderes Ergebnis. Bayer hängt nicht vom Seed ab.
+  - Stufen: Je Zeile gibt es genau einen Wechsel von A nach B.
+  - `down` ist dasselbe wie `right` auf transponierten Kacheln.
+  - Nicht quadratische Kacheln, z. B. 8×12.
+- [ ] Mutationsprüfung von Hand: Wahrscheinlichkeit falsch herum, Band eine Spalte zu breit, Farbe von gespiegelter statt gleicher Koordinate. Jede muss mindestens einen Test rot machen.
+- [ ] `npm test`, `npm run typecheck`, Commit.
+
+### Task 2: Anbindung an die Werkbank
+
+**Files:**
+- Create: `packages/klexel/src/tiles/blendBench.ts`
+- Test: `packages/klexel/src/tiles/blendBench.test.ts`
+
+**Steps:**
+- [ ] Tests zuerst, dann umsetzen:
+  - `seamTiles(layout, grid, bench)`: Liest A und B aus der aktiven Ebene im aktuellen Frame des Werkbank-Dokuments, mit Achse. Nur für eine Naht-Belegung, sonst `null`.
+  - `previewBlend(layout, grid, bench, result)`: schreibt das Ergebnis direkt in das Werkbank-Cel und ruft `touch`. Kein History-Zugriff.
+  - `applyBlend(layout, grid, bench, benchHistory, result): boolean`: `begin`, dann `set` für jedes Pixel, das sich gegenüber dem **Blatt-Wert** unterscheidet, dann `commit`. Die Funktion liefert `false`, wenn nichts geändert wurde (kein Undo-Schritt).
+- [ ] Tests (mit echtem `History` + `BenchHistory`):
+  - Vorschau: Blatt und `canUndo` bleiben unverändert. `refill` stellt die Werkbank wieder her.
+  - Übernehmen: Beide Quellen im Blatt ändern sich, auch wenn sie nicht nebeneinanderliegen. Es ist ein Undo-Schritt, Undo stellt beides wieder her.
+  - Nur B: Die Quelle A im Blatt bleibt bitgleich.
+  - Angeschnittene Randkachel: Pixel außerhalb des Bildes landen nicht im Blatt, nichts wirft.
+  - Nichts geändert (A und B gleich gefärbt) → `false`, kein Schritt.
+- [ ] `npm test`, `npm run typecheck`, Commit.
+
+### Task 3: Übergangs-Leiste und Zustand in der App
+
+**Files:**
+- Create: `packages/klexel/src/ui/blendBar.ts`
+- Modify: `packages/klexel/src/ui/benchBar.ts` (Button **Übergang**, nur bei Naht)
+- Modify: `packages/klexel/src/klexel.ts`
+- Modify: `packages/klexel/src/style.css`
+
+**Steps:**
+- [ ] **Leiste** (`#blendbar`, ersetzt die Werkbank-Leiste, solange der Übergang läuft):
+  - **Breite** mit − / Zahl / +.
+  - **Muster:** Bayer 2×2, Bayer 4×4, Rauschen, Stufen.
+  - **Würfeln:** nur bei Rauschen und Stufen.
+  - **Seiten:** A, B, beide.
+  - **Abbrechen** und **Übernehmen**.
+  - Passt auf 360 px Breite. Bei Bedarf in zwei Zeilen; die Fläche verkleinert sich dann wie bei der Werkbank-Leiste.
+- [ ] **Zustand** `blend` in `klexel.ts` (`{ width, pattern, seed, sides, base }`, `base` = A und B beim Start):
+  - Jede Änderung rechnet aus `base` neu und zeigt die Vorschau. Sie wird also nicht auf eine frühere Vorschau aufgesetzt.
+  - Start nur bei Naht-Werkbank und zeichenbarer Ebene, sonst Hinweis.
+  - Laufende Striche, Formen und den Präzisionscursor vorher abbrechen.
+- [ ] **Sperren während des Übergangs:** Zeichnen auf der Fläche (Pointer-Down malt nicht, Zwei-Finger-Zoom und Mitteltaste gehen), Undo/Redo, Werkzeugwechsel. Esc bricht ab.
+- [ ] **Aufräumen auf allen Wegen:** Werkbank schließen (Fertig, Esc), `attach` (Projektwechsel), Ebenen-/Frame-Wechsel sind in der Werkbank ohnehin gesperrt. Bei jedem dieser Wege wird die Vorschau verworfen (`refill`), bevor etwas anderes passiert.
+- [ ] Prüfen im Browser:
+  - Naht Gras | Weg, Übergang mit Bayer 4×4, Breite 4, „beide“ → Vorschau, Blatt unverändert. Übernehmen → beide Quellen im Blatt geändert, ein Undo.
+  - Nur B → A im Blatt unverändert.
+  - Würfeln ändert das Rauschen. Abbrechen → Werkbank wie vorher.
+  - Esc und „Fertig“ während der Vorschau hinterlassen nichts.
+  - Gesperrte Ebene → Hinweis.
+- [ ] `npm test`, `npm run typecheck`, Commit.
+
+### Task 4: Einstieg über das Kachelmenü
+
+**Files:**
+- Modify: `packages/klexel/src/ui/tileMenu.ts`
+- Modify: `packages/klexel/src/klexel.ts`
+
+**Steps:**
+- [ ] Neue Einträge **„Übergang rechts mit …“** und **„Übergang unten mit …“** (Ergebnis `'blendRight' | 'blendDown'`). Sie nutzen denselben Ablauf wie „Naht … mit …“ (Mini-Blatt für den Partner, dann Naht-Werkbank) und starten danach den Übergang.
+- [ ] Platz: Die Naht-Werkbank hat wie bisher keine Platzsperre. Prüfen, dass das Menü mit sechs Einträgen auf 360×640 und 640×360 passt (scrollbar, falls nicht).
+- [ ] Prüfen im Browser: Menü → Übergang rechts mit … → Partner wählen → Leiste offen, Vorschau sichtbar.
+- [ ] `npm test`, `npm run typecheck`, Commit.
+
+### Task 5: Abschluss
+
+- [ ] Alle Tests und Typprüfung; Durchgang im Browser mit Touch-Emulation im Hoch- und Querformat (Leiste, Menü).
+- [ ] Spec: Phase 5 als umgesetzt vermerken, Abweichungen notieren. Plan: Ergebnis notieren.
