@@ -70,7 +70,7 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
 - Test: `packages/klexel/src/tiles/bench.test.ts`
 
 **Steps:**
-- [ ] Tests zuerst, dann umsetzen:
+- [x] Tests zuerst, dann umsetzen:
   - `type TileRef = { tx: number; ty: number }`
   - `interface BenchLayout { cols: number; rows: number; slots: Array<TileRef | null> }` (Index `r·cols + c`)
   - `wrapLayout(t)`: 3×3, alle Plätze `t`
@@ -85,14 +85,16 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
     - Pixel ohne Quelle werden transparent
   - `benchFits(layout, grid, stageW, stageH, minZoom)` → boolean
   - `selectedTile(grid, bounds, width, height)` → `TileRef | null`: Die Auswahlgrenzen entsprechen genau einer (auf das Bild beschnittenen) Kachel.
-- [ ] Tests decken ab:
+- [x] Tests decken ab:
   - Versatz und angeschnittene Randkachel
   - Wrap mit neun gleichen Quellen (`sameSource` liefert neun Positionen)
   - Nachbarn am Bildrand
   - Naht in beiden Richtungen
   - `fillBench` mit zwei Ebenen, unsichtbarer Ebene und anderem Frame
   - `selectedTile` mit Rechteck kleiner als eine Kachel (`null`)
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: 21 Tests in `bench.test.ts`, alle grün (Klexel 646, gesamt 1601), Typprüfung fehlerfrei. Mutationsprüfung von Hand: acht Mutationen (Bildgrenze in `benchSource`, Bildprüfung der Nachbarn, aktueller Frame, Ebeneneigenschaften, Größenprüfung in `selectedTile`, Kachelprüfung in `sameSource`, Höhe in `benchFits`, Altpixel beim Neufüllen) machen je mindestens einen Test rot. Abweichung: Bei einer Ebene, die gesperrt und ausgeblendet ist, meldet `drawBlockReason` `locked` (gesperrt hat Vorrang, wie im Blatt). `selectedTile` prüft nur die Grenzen; eine Lasso-Auswahl mit denselben Grenzen gilt ebenfalls als Kachel (harmlos: sie öffnet nur das Kachelmenü).
 
 ### Task 2: `BenchHistory`
 
