@@ -69,13 +69,13 @@
 - Test: `packages/klexel/src/tiles/blend.test.ts`
 
 **Steps:**
-- [ ] Tests zuerst, dann umsetzen:
+- [x] Tests zuerst, dann umsetzen:
   - `type BlendPattern = 'bayer2' | 'bayer4' | 'noise' | 'steps'`
   - `type BlendSides = 'both' | 'a' | 'b'`
   - `blendSeam(a, b, w, h, axis: 'right' | 'down', opts: { width, pattern, seed, sides }): { a: Uint32Array; b: Uint32Array }`. Die Eingaben bleiben unverändert, die Ausgabe sind Kopien.
   - `maxBlendWidth(w, h, axis, sides)`. Ein `width` außerhalb von 1..max wird begrenzt.
   - `patternThreshold(pattern, seed, along, across)`, exportiert für Tests.
-- [ ] Tests:
+- [x] Tests:
   - Jedes Ausgabepixel ist gleich `a[i]` oder `b[i]`. Außerhalb des Bands ist es unverändert.
   - Bandbreite: Bei `k = 1` ändern sich nur die zwei Spalten an der Naht. Beim Maximum ist mit „beide“ die ganze Breite betroffen, die äußersten Spalten bleiben aber fast unverändert (Wahrscheinlichkeit `0.5 / Bandbreite`).
   - Monoton: Der Anteil der B-Pixel je Bandspalte steigt (bei Bayer exakt, bei Rauschen im Mittel über eine große Kachel).
@@ -84,8 +84,18 @@
   - Stufen: Je Zeile gibt es genau einen Wechsel von A nach B.
   - `down` ist dasselbe wie `right` auf transponierten Kacheln.
   - Nicht quadratische Kacheln, z. B. 8×12.
-- [ ] Mutationsprüfung von Hand: Wahrscheinlichkeit falsch herum, Band eine Spalte zu breit, Farbe von gespiegelter statt gleicher Koordinate. Jede muss mindestens einen Test rot machen.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] Mutationsprüfung von Hand: Wahrscheinlichkeit falsch herum, Band eine Spalte zu breit, Farbe von gespiegelter statt gleicher Koordinate. Jede muss mindestens einen Test rot machen.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: 16 Tests in `blend.test.ts`, alle grün (Klexel 736, gesamt 1691), Typprüfung fehlerfrei.
+>
+> Mutationsprüfung von Hand: sieben Mutationen, jede macht mindestens einen Test rot:
+> - Wahrscheinlichkeit falsch herum (5 rot), Band eine Spalte zu breit (2), Farbe von gespiegelter Koordinate (1)
+> - Stufen pro Pixel statt pro Zeile (2), Maximum bei einer Seite nur halbe Kachel (1), Seed ignoriert (1), keine Kopie (3)
+>
+> Abweichung: Bayer ist nicht „exakt monoton je Spalte“. Beim klassischen geordneten Dithering sieht jede Bandspalte nur 4 der 16 Schwellen (bei 2×2: 2 von 4). Der Anteil je Spalte weicht deshalb um bis zu 5/16 von der Wahrscheinlichkeit ab. Geprüft wird diese Grenze und dass die B-seitige Bandhälfte mehr B enthält als die A-seitige. Das echte Bayer-Muster bleibt, weil es so aussieht, wie man es erwartet.
+>
+> Festgelegt: Die Muster-Koordinaten sind die Position längs der Naht und die Position im Band. Damit entspricht `down` genau `right` auf transponierten Kacheln (getestet).
 
 ### Task 2: Anbindung an die Werkbank
 
