@@ -17,6 +17,10 @@ export interface SelectionBarDeps {
   getPasteCenter(): [number, number];
   getStamping(): boolean;
   setStamping(on: boolean): void;
+  /** true, wenn bei Kachel-Raster genau eine Kachel ausgewählt ist */
+  hasTile(): boolean;
+  /** Button „Kachel…“: Werkbank bzw. Kachelmenü für die gewählte Kachel */
+  openTile(): void;
   onChange(): void;
 }
 
@@ -67,6 +71,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
       ${btn('paste', 'Einfügen', ICON.paste)}
       ${btn('duplicate', 'Duplizieren', ICON.duplicateSel)}
       <button data-stamp title="Stempeln" aria-label="Stempeln" aria-pressed="false">${ICON.stamp}</button>
+      <button data-tile title="Kachel… (Werkbank)" aria-label="Kachel…" class="selbar-tile" hidden>${ICON.bench}</button>
       ${btn('delete', 'Löschen', ICON.trash)}
       ${btn('flipH', 'Horizontal spiegeln', ICON.flipH)}
       ${btn('flipV', 'Vertikal spiegeln', ICON.flipV)}
@@ -106,6 +111,9 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
     if (b.dataset.shape) {
       session.commit();
       deps.setShape(b.dataset.shape as Shape);
+    } else if (b.hasAttribute('data-tile')) {
+      deps.openTile();
+      return; // openTile aktualisiert selbst
     } else if (b.hasAttribute('data-stamp')) {
       deps.setStamping(!deps.getStamping());
     } else if (b.hasAttribute('data-wandall')) {
@@ -147,6 +155,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
     stamp.disabled = !s.clip;
     stamp.classList.toggle('active', deps.getStamping());
     stamp.setAttribute('aria-pressed', String(deps.getStamping()));
+    el.querySelector<HTMLButtonElement>('[data-tile]')!.hidden = s.isFloating || !deps.hasTile();
     const commit = act('commit');
     const wasHidden = commit.hidden;
     commit.hidden = !s.isFloating;

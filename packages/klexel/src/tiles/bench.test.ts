@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  wrapLayout, neighborLayout, seamLayout, benchSize, benchSource, sameSource, fillBench, benchFits, selectedTile,
+  wrapLayout, neighborLayout, seamLayout, benchSize, benchSource, sameSource, fillBench, benchFits, selectedTile, emptyRects,
   type BenchLayout,
 } from './bench';
 import { DEFAULT_TILE_GRID, type TileGrid } from './grid';
@@ -192,5 +192,44 @@ describe('selectedTile', () => {
     expect(selectedTile(g, { x: 4, y: 0, w: 8, h: 4 }, 12, 8)).toBeNull();
     expect(selectedTile(g, { x: 5, y: 0, w: 4, h: 4 }, 12, 8)).toBeNull();
     expect(selectedTile(g, null, 12, 8)).toBeNull();
+  });
+});
+
+describe('emptyRects', () => {
+  const g = grid();
+  it('leerer Platz: das ganze Platzrechteck', () => {
+    const l: BenchLayout = { cols: 2, rows: 1, slots: [{ tx: 0, ty: 0 }, null] };
+    expect(emptyRects(l, g, 12, 8)).toEqual([{ x: 4, y: 0, w: 4, h: 4 }]);
+  });
+  it('volle Kacheln: nichts', () => {
+    expect(emptyRects(wrapLayout({ tx: 1, ty: 1 }), g, 12, 8)).toEqual([]);
+  });
+  it('angeschnittene Randkachel rechts unten: Streifen rechts und unten', () => {
+    // Kachel (2,1) bei 10×6: x 8..9, y 4..5 sichtbar
+    const l = seamLayout({ tx: 0, ty: 0 }, { tx: 2, ty: 1 }, 'right');
+    expect(emptyRects(l, g, 10, 6)).toEqual([
+      { x: 4, y: 2, w: 4, h: 2 },
+      { x: 6, y: 0, w: 2, h: 2 },
+    ]);
+  });
+  it('angeschnittene Kachel links oben durch Versatz', () => {
+    // ox = oy = 1: Kachel (-1,-1) liegt bei x,y -3..0, sichtbar nur das Pixel (0,0) → rechts unten im Platz
+    const l: BenchLayout = { cols: 1, rows: 1, slots: [{ tx: -1, ty: -1 }] };
+    expect(emptyRects(l, grid({ ox: 1, oy: 1 }), 10, 10)).toEqual([
+      { x: 0, y: 0, w: 4, h: 3 },
+      { x: 0, y: 3, w: 3, h: 1 },
+    ]);
+  });
+  it('Kachel ganz außerhalb des Bildes: ganzer Platz', () => {
+    const l: BenchLayout = { cols: 1, rows: 1, slots: [{ tx: 9, ty: 0 }] };
+    expect(emptyRects(l, g, 10, 6)).toEqual([{ x: 0, y: 0, w: 4, h: 4 }]);
+  });
+  it('jedes Pixel ohne Quelle liegt in genau einem Rechteck, jedes mit Quelle in keinem', () => {
+    const l = neighborLayout(grid({ ox: 2, oy: 1 }), { tx: 0, ty: 0 }, 9, 7);
+    const rects = emptyRects(l, grid({ ox: 2, oy: 1 }), 9, 7);
+    for (let by = 0; by < 12; by++) for (let bx = 0; bx < 12; bx++) {
+      const n = rects.filter(r => bx >= r.x && bx < r.x + r.w && by >= r.y && by < r.y + r.h).length;
+      expect(n).toBe(benchSource(l, grid({ ox: 2, oy: 1 }), 9, 7, bx, by) ? 0 : 1);
+    }
   });
 });

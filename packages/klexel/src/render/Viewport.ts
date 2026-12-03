@@ -11,6 +11,8 @@ export class Viewport {
   panX = 0;       // Verschiebung in Bildschirmpixeln
   panY = 0;
   showGrid = true;
+  /** Abgedunkelte Flächen in Dokumentpixeln (Werkbank: Plätze ohne Quelle) */
+  shade: Array<{ x: number; y: number; w: number; h: number }> | null = null;
   preview: { points: Array<[number, number]>; color: Color } | null = null;
   /** Nachbarframes als Onion Skin (nur Anzeige, nie exportiert) */
   onion: { prev: Uint32Array | null; next: Uint32Array | null } | null = null;
@@ -112,6 +114,10 @@ export class Viewport {
       for (let i = 0; i <= width; i++) { ctx.moveTo(x + i * this.zoom + .5, y); ctx.lineTo(x + i * this.zoom + .5, y + H); }
       for (let j = 0; j <= height; j++) { ctx.moveTo(x, y + j * this.zoom + .5); ctx.lineTo(x + W, y + j * this.zoom + .5); }
       ctx.stroke();
+    }
+    if (this.shade?.length) {
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      for (const s of this.shade) ctx.fillRect(x + s.x * this.zoom, y + s.y * this.zoom, s.w * this.zoom, s.h * this.zoom);
     }
     this.drawTileGrid(ctx, x, y, W, H);
     if (this.preview) {

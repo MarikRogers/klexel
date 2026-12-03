@@ -106,3 +106,23 @@ export function selectedTile(grid: TileGrid, bounds: Box | null, width: number, 
   if (!r || r.x !== bounds.x || r.y !== bounds.y || r.w !== bounds.w || r.h !== bounds.h) return null;
   return { tx: col, ty: row };
 }
+
+/** Flächen der Werkbank ohne Quelle (leere Plätze, Teile außerhalb des Bildes), zum Abdunkeln; ohne Überlappung. */
+export function emptyRects(layout: BenchLayout, grid: TileGrid, width: number, height: number): Box[] {
+  const out: Box[] = [];
+  layout.slots.forEach((t, i) => {
+    const sx = (i % layout.cols) * grid.w, sy = Math.floor(i / layout.cols) * grid.h;
+    const slot = { x: sx, y: sy, w: grid.w, h: grid.h };
+    const rect = t ? tileRect(grid, t.tx, t.ty) : null;
+    const vis = rect ? clipToImage(rect, width, height) : null;
+    if (!rect || !vis) { out.push(slot); return; }
+    // Sichtbarer Teil in Werkbank-Koordinaten; der Rest des Platzes: oben, unten (volle Breite), links, rechts
+    const v = { x: sx + vis.x - rect.x, y: sy + vis.y - rect.y, w: vis.w, h: vis.h };
+    const add = (b: Box) => { if (b.w > 0 && b.h > 0) out.push(b); };
+    add({ x: sx, y: sy, w: grid.w, h: v.y - sy });
+    add({ x: sx, y: v.y + v.h, w: grid.w, h: sy + grid.h - v.y - v.h });
+    add({ x: sx, y: v.y, w: v.x - sx, h: v.h });
+    add({ x: v.x + v.w, y: v.y, w: sx + grid.w - v.x - v.w, h: v.h });
+  });
+  return out;
+}

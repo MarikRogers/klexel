@@ -158,6 +158,22 @@ dialog input[type=number] { width:5em; font-size:18px; }
 }
 &.collapsed #selbar { padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
 
+/* Leiste der Kachel-Werkbank (wie die Auswahlleiste) */
+#benchbar { background:var(--panel); display:flex; flex-wrap:wrap; gap:6px; padding:4px; justify-content:center; align-items:center; }
+#benchbar [hidden] { display:none !important; }
+#benchbar .benchbar-title { font-size:14px; opacity:.85; white-space:nowrap; }
+#benchbar .benchbar-modes { display:flex; gap:3px; }
+#benchbar button { flex:none; min-width:40px; min-height:40px; padding:0 8px; font-size:14px; }
+#benchbar .benchbar-done { display:flex; align-items:center; gap:4px; }
+@media (orientation: landscape) {
+  #benchbar { order:1; flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; width:72px; padding:6px 4px; overflow-y:auto; }
+  #benchbar .benchbar-title { white-space:normal; text-align:center; font-size:12px; }
+  #benchbar .benchbar-modes { flex-direction:column; }
+  #benchbar button { padding:0 2px; width:64px; font-size:12px; }
+  #benchbar .benchbar-done { flex-direction:column; gap:0; min-height:48px; }
+}
+&.collapsed #benchbar { padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
+
 /* Dialog "Konsolenexport" */
 #consoleDlg, #consoleImportDlg { width:min(94vw, 440px); padding:0; }
 #consoleDlg::backdrop, #consoleImportDlg::backdrop { background:rgba(0,0,0,.6); }

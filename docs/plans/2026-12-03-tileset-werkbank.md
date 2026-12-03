@@ -153,31 +153,48 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
 - Modify: `packages/klexel/src/ui/selectionBar.ts`
 
 **Steps:**
-- [ ] **Durchsicht aller `doc`-Verwendungen in `klexel.ts`** (zurzeit 48 Zeilen mit `doc`). Jede wird einer von zwei Gruppen zugeordnet:
+- [x] **Durchsicht aller `doc`-Verwendungen in `klexel.ts`** (zurzeit 48 Zeilen mit `doc`). Jede wird einer von zwei Gruppen zugeordnet:
   - **Bearbeiten:** bleibt `doc`, folgt also dem Umbinden.
   - **Blatt:** wird zu `sheet`. Dazu gehören `snapshot`, `thumbnail`, `flushSave`, Export, Teilen, `keepTileGrid`, die Ebenen- und Frames-Panels, der Kachel-Raster-Dialog und `refresh` für den `#tiles`-Button.
 
   Das Ergebnis kommt als Kommentar-Liste in den Commit-Text.
-- [ ] Zustand `bench: { layout; benchDoc; benchHistory; saved: { doc; history; view } } | null`.
+- [x] Zustand `bench: { layout; benchDoc; benchHistory; saved: { doc; history; view } } | null`.
   - `openBench(layout)`:
     - Auswahl absetzen und aufheben, Stempeln beenden, zum letzten Malwerkzeug wechseln, falls das Auswahlwerkzeug aktiv ist.
     - Werkbank-Dokument mit `benchSize` erzeugen und `fillBench` aufrufen. `tileGrid = { on: true, w, h, ox: 0, oy: 0, snap: 'off' }` zeichnet die Platzgrenzen.
     - `doc`/`history`/`view` umbinden, `view.fit()`, Präzisionscursor auf die Mitte.
   - `closeBench()`: laufenden Strich/Form verwerfen, zurückbinden, gespeicherte `view` wieder einsetzen (Zoom und Pan unverändert), `refresh()`.
-- [ ] Gesperrte Buttons laut Global Constraints. `refresh` setzt `disabled`, solange `bench` offen ist.
-- [ ] Viewport: optional `shade: Array<{ x; y; w; h }>`, halbtransparent über leeren Plätzen und Pixeln ohne Quelle (aus `bench.ts`: `emptyRects(layout, grid, width, height)`, mit Test).
-- [ ] `benchBar.ts`:
+- [x] Gesperrte Buttons laut Global Constraints. `refresh` setzt `disabled`, solange `bench` offen ist.
+- [x] Viewport: optional `shade: Array<{ x; y; w; h }>`, halbtransparent über leeren Plätzen und Pixeln ohne Quelle (aus `bench.ts`: `emptyRects(layout, grid, width, height)`, mit Test).
+- [x] `benchBar.ts`:
   - Leiste über der Zeichenfläche (wie die Auswahlleiste) mit **Wrap** | **Nachbarn** (nur bei 3×3), **Fertig**
   - Titel `Kachel (tx, ty)` bzw. `Naht (a) | (b)`
   - Esc schließt
-- [ ] Vorläufiger Einstieg: Der Button **Kachel…** in der Auswahlleiste (`selectedTile` ≠ `null`, Symbol in `icons.ts`) öffnet in diesem Task direkt die Wrap-Werkbank. Task 5 ersetzt das durch das Kachelmenü.
-- [ ] Prüfen im Browser (Playwright, Debug-Haken wie in Phase 3, danach entfernen):
+- [x] Vorläufiger Einstieg: Der Button **Kachel…** in der Auswahlleiste (`selectedTile` ≠ `null`, Symbol in `icons.ts`) öffnet in diesem Task direkt die Wrap-Werkbank. Task 5 ersetzt das durch das Kachelmenü.
+- [x] Prüfen im Browser (Playwright, Debug-Haken wie in Phase 3, danach entfernen):
   - 64×64, Raster 16, Kachel (1,1) gewählt, Kachel… → Wrap
   - Linie über die rechte Platzgrenze → Pixel erscheinen links in derselben Kachel im Blatt
   - Undo entfernt den Strich in Blatt und Werkbank
   - Fertig: Zoom/Pan wie vorher
   - Neuladen: Inhalt da, keine Werkbank
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: Tests grün (Klexel 673, gesamt 1628; 6 neue für `emptyRects`), Typprüfung fehlerfrei.
+>
+> Durchsicht der `doc`-Zeilen:
+> - **Blatt** (`sheet`): Panels (Ebenen, Frames), `keepTileGrid`, `attach`, Kachel-Button in `refresh`, Kachel-Dialog und -Button, Export, Foto- und Konsolendialog, Teilen, `snapshot`, `thumbnail`.
+> - **Bearbeiten** (`doc`): alles andere, also Zeichnen, Füllen, Pipette, Präzisionscursor, Onion, Lupe sowie Auswahl und Stempeln. Die letzten beiden sind in der Werkbank gesperrt und zeigen sonst auf das Blatt.
+>
+> Durchgang im Browser (Desktop 1000×800), 64×64, Raster 16, Punkt in Kachel (1,1):
+> - Kachel per Tipp gewählt, Button **Kachel…** öffnet die Werkbank: 48×48, Titel „Kachel 1, 1", Werkzeug Stift. Alle neun Buttons und das Auswahlwerkzeug sind gesperrt.
+> - Linie (28,20)→(35,20) über die rechte Platzgrenze: Im Blatt sind x 28–31 und x 16–19 in Zeile 20 gesetzt, also links in derselben Kachel. In der Werkbank erscheint die Linie in allen drei Spalten.
+> - Undo entfernt sie aus Blatt und Werkbank, Redo stellt sie wieder her.
+> - Esc schließt die Werkbank: `doc === sheet`, Zoom und Pan wie vorher, Buttons wieder frei.
+> - Neuladen: Inhalt gleich, keine Werkbank.
+>
+> Hochformat (iPhone 13), 40×40, Kachel (0,0), Nachbarn: fünf leere Plätze abgedunkelt, die Leiste sitzt über den Werkzeugen.
+>
+> Abweichung: Der Umschalter **Wrap | Nachbarn** ist schon in diesem Task drin (`neighborLayout` lag aus Task 1 bereit). Task 4 ergänzt nur das Belegen der Plätze.
 
 ### Task 4: Mini-Blatt und Nachbarn belegen
 

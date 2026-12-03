@@ -51,6 +51,8 @@ export const ICON = {
   // Auswahl duplizieren: wie Kopieren, mit Plus im vorderen Rechteck (unterscheidbar in der Auswahlleiste)
   duplicateSel: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/><path d="M14 11v6M11 14h6"/>'),
   // Stempel: Griff, Stempelfuß und Abdruck
+  // Kachel-Werkbank: 3×3-Feld mit hervorgehobener Mitte
+  bench: svg('<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="9" y="9" width="6" height="6" fill="currentColor" fill-opacity=".5"/>'),
   stamp: svg('<path d="M10 3h4v5.5l3 3.5H7l3-3.5z"/><rect x="5" y="12" width="14" height="4" rx="1"/><path d="M6 20h12"/>'),
   paste: svg('<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/>'),
   flipH: svg('<path d="M12 4v16" stroke-dasharray="2 2"/><path d="M9 7 3 17h6z"/><path d="m15 7 6 10h-6z" fill="currentColor" fill-opacity=".4"/>'),

@@ -42,6 +42,10 @@ import type { AreaHost, AreaHandle } from '@suite/shared';
 import { isPaintTool, type PaintTool } from './tools/paintTools';
 import { snapMove, snapRect, snapResize } from './tiles/snap';
 import { tileTapAction, stampOrigin, tileKey, tilesAlong } from './tiles/tileOps';
+import { wrapLayout, neighborLayout, benchSize, benchFits, selectedTile, emptyRects, type BenchLayout, type TileRef } from './tiles/bench';
+import { BenchHistory } from './tiles/benchHistory';
+import type { TileGrid } from './tiles/grid';
+import { createBenchBar, type BenchMode } from './ui/benchBar';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -120,6 +124,9 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   let doc = new PixelDocument(32, 32);
   let history = new History(doc);
   let view = new Viewport(canvas, doc);
+  // Das Blatt (das gespeicherte Dokument). doc/history/view sind die Bearbeitungsziele: sonst das Blatt, bei
+  // offener Werkbank das Werkbank-Dokument (siehe openBench). Speichern, Export, Teilen, Panels: immer sheet.
+  let sheet = doc;
   const stroke = new FreehandStroke(() => history, () => settings.pixelPerfect, () => brushSize);
   let brushSize = 1;
   let palette: Color[] = [...PICO8];
@@ -174,14 +181,14 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   });
 
   const panel = createLayersPanel({
-    getDoc: () => doc,
+    getDoc: () => sheet,
     getHistory: () => history,
     onChange: () => { refresh(); scheduleSave(); },
     discardStroke: () => { settleSelection(); endStroke(false); cancelShape(); },
   });
 
   const framesPanel = createFramesPanel({
-    getDoc: () => doc,
+    getDoc: () => sheet,
     getHistory: () => history,
     onChange: () => { refresh(); scheduleSave(); },
     discardStroke: () => { settleSelection(); endStroke(false); cancelShape(); },
@@ -253,6 +260,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     setWandAll: on => { wandAll = on; },
     getStamping: () => stamping,
     setStamping: on => setStamping(on),
+    hasTile: () => selectionTile() !== null,
+    openTile: () => openTileFromSelection(),
     getPasteCenter: () => {
       const r = canvas.getBoundingClientRect();
       const [x, y] = view.toDoc(r.width / 2, r.height / 2);
@@ -263,10 +272,93 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
 
   /** Foto- und Konsolen-Import ersetzen das Bild im selben Projekt: das Kachel-Raster bleibt erhalten. */
   function keepTileGrid(newDoc: PixelDocument): void {
-    newDoc.tileGrid = { ...doc.tileGrid };
+    newDoc.tileGrid = { ...sheet.tileGrid };
+  }
+
+  // ---- Kachel-Werkbank: im Hauptbild; doc/history/view zeigen solange auf das Werkbank-Dokument ----
+  /** Während der Werkbank gesperrte Buttons (zusätzlich das Auswahlwerkzeug) */
+  const BENCH_LOCKED = ['layersBtn', 'framesBtn', 'new', 'import', 'photo', 'consoleImport', 'share', 'export', 'tiles'];
+  let bench: {
+    hist: BenchHistory; grid: TileGrid; mode: BenchMode; tile: TileRef; partner: TileRef | null;
+    sheetHistory: History; sheetView: Viewport; sheetCursor: [number, number]; resized: boolean;
+  } | null = null;
+
+  const benchBar = createBenchBar({
+    getTitle: () => {
+      if (!bench) return '';
+      const { tile: a, partner: b } = bench;
+      return b ? `Naht ${a.tx}, ${a.ty} | ${b.tx}, ${b.ty}` : `Kachel ${a.tx}, ${a.ty}`;
+    },
+    getMode: () => bench?.mode ?? 'wrap',
+    setMode: m => setBenchMode(m),
+    close: () => closeBench(),
+  });
+
+  /** Kachel der aktuellen Auswahl (bei Kachel-Raster genau eine Kachel), sonst null */
+  function selectionTile(): TileRef | null {
+    if (!sheet.tileGrid.on || bench) return null;
+    return selectedTile(sheet.tileGrid, session.selection?.bounds() ?? null, sheet.width, sheet.height);
+  }
+
+  function stageFits(layout: BenchLayout, minZoom: number): boolean {
+    const r = canvas.getBoundingClientRect();
+    return benchFits(layout, sheet.tileGrid, r.width, r.height, minZoom);
+  }
+
+  /** Vorläufiger Einstieg (Task 3): Button „Kachel…“ öffnet die Wrap-Werkbank */
+  function openTileFromSelection(): void {
+    const t = selectionTile();
+    if (!t) return;
+    const layout = wrapLayout(t);
+    if (!stageFits(layout, 2)) { showToast('Zu wenig Platz für die Werkbank'); return; }
+    openBench(layout, 'wrap', t, null);
+  }
+
+  function openBench(layout: BenchLayout, mode: BenchMode, tile: TileRef, partner: TileRef | null): void {
+    if (bench || !sheet.tileGrid.on) return;
+    setStamping(false);
+    settleSelection();
+    if (tool === 'select') selectTool(lastPaintTool); // hebt die Auswahl auf
+    precision.cancel(); endStroke(false); cancelShape();
+    panel.close(); framesPanel.close();
+    const grid = { ...sheet.tileGrid };
+    const size = benchSize(layout, grid);
+    const benchDoc = new PixelDocument(size.width, size.height);
+    // Platzgrenzen über das Kachel-Raster der Werkbank zeichnen
+    benchDoc.tileGrid = { on: true, w: grid.w, h: grid.h, ox: 0, oy: 0, snap: 'off' };
+    const hist = new BenchHistory(benchDoc, sheet, history, layout, grid);
+    hist.refill();
+    bench = { hist, grid, mode, tile, partner, sheetHistory: history, sheetView: view, sheetCursor: [precision.cursor[0], precision.cursor[1]], resized: false };
+    const showGrid = view.showGrid;
+    doc = benchDoc; history = hist; view = new Viewport(canvas, benchDoc);
+    view.showGrid = showGrid;
+    precision.reset([Math.floor(size.width / 2), Math.floor(size.height / 2)]);
+    view.fit(); refresh();
+  }
+
+  function closeBench(): void {
+    const b = bench;
+    if (!b) return;
+    precision.cancel(); endStroke(false); cancelShape();
+    b.sheetView.showGrid = view.showGrid;
+    bench = null;
+    doc = sheet; history = b.sheetHistory; view = b.sheetView;
+    precision.reset(b.sheetCursor);
+    if (b.resized) view.fit();
+    refresh(); scheduleSave();
+  }
+
+  function setBenchMode(m: 'wrap' | 'neighbors'): void {
+    if (!bench || bench.mode === 'seam' || bench.mode === m) return;
+    precision.cancel(); endStroke(false); cancelShape();
+    const layout = m === 'wrap' ? wrapLayout(bench.tile) : neighborLayout(bench.grid, bench.tile, sheet.width, sheet.height);
+    bench.hist.setLayout(layout);
+    bench.mode = m;
+    refresh();
   }
 
   function attach(newDoc: PixelDocument): void {
+    bench = null; // eine offene Werkbank gehört zum alten Blatt; doc/history/view werden unten ohnehin ersetzt
     stampStroke = null; stamping = false; // reset() verwirft auch einen offenen Stempelzug
     session.reset(); selGesture = null;
     shapeStart = shapeEnd = null;
@@ -274,13 +366,18 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     framesPanel.close();
     panel.invalidate();
     framesPanel.invalidate();
-    doc = newDoc; history = new History(doc); view = new Viewport(canvas, doc);
+    sheet = doc = newDoc; history = new History(doc); view = new Viewport(canvas, doc);
     precision.reset([Math.floor(doc.width / 2), Math.floor(doc.height / 2)]);
     view.fit(); refresh();
   }
 
   function refresh(): void {
-    $('tiles').classList.toggle('active', doc.tileGrid.on);
+    $('tiles').classList.toggle('active', sheet.tileGrid.on);
+    for (const id of BENCH_LOCKED) $<HTMLButtonElement>(id).disabled = bench !== null;
+    root.querySelector<HTMLButtonElement>('[data-tool=select]')!.disabled = bench !== null;
+    view.shade = bench ? emptyRects(bench.hist.currentLayout, bench.grid, sheet.width, sheet.height) : null;
+    benchBar.setVisible(bench !== null);
+    if (bench) benchBar.refresh();
     view.onion = onionFrames(doc);
     view.scaleHandles = scaleHandles();
     view.scaleLabel = scaleLabel();
@@ -670,6 +767,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   listen(document, 'keydown', e => {
     if (isTypingTarget(e.target as HTMLElement | null)) return;
     if (pointers.size > 0 || document.querySelector('dialog[open]')) return;
+    if (bench && e.key === 'Escape') { e.preventDefault(); closeBench(); return; }
     const action = shortcutFor(e);
     if (action) { e.preventDefault(); $(action).click(); return; }
     const selAction = tool === 'select' ? selectionShortcutFor(e) : null;
@@ -688,8 +786,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   };
   // Kachel-Raster: Tippen schaltet um, langes Drücken (oder Rechtsklick) öffnet die Einstellungen
   const tileDlg = createTileGridDialog({
-    get: () => doc.tileGrid,
-    set: g => { doc.tileGrid = g; refresh(); scheduleSave(); },
+    get: () => sheet.tileGrid,
+    set: g => { sheet.tileGrid = g; refresh(); scheduleSave(); },
   });
   const openTileDlg = () => { settleSelection(); tileDlg.open(); };
   {
@@ -704,9 +802,9 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     btn.addEventListener('contextmenu', e => { e.preventDefault(); if (!longPressed) { clear(); openTileDlg(); } });
     btn.addEventListener('click', () => {
       if (longPressed) { longPressed = false; return; } // langes Drücken hat den Dialog geöffnet
-      doc.tileGrid = { ...doc.tileGrid, on: !doc.tileGrid.on };
+      sheet.tileGrid = { ...sheet.tileGrid, on: !sheet.tileGrid.on };
       refresh(); scheduleSave();
-      const g = doc.tileGrid;
+      const g = sheet.tileGrid;
       if (g.on) showToast(`Kachel-Raster ${g.w}×${g.h} – lange drücken für Einstellungen`);
     });
   }
@@ -735,12 +833,12 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   });
   $('export').onclick = async () => {
     settleSelection();
-    const scale = Math.max(1, Math.floor(512 / Math.max(doc.width, doc.height)));
-    await saveBlob(await exportPng(doc, scale), 'pixelart.png', 'image/png');
+    const scale = Math.max(1, Math.floor(512 / Math.max(sheet.width, sheet.height)));
+    await saveBlob(await exportPng(sheet, scale), 'pixelart.png', 'image/png');
   };
   // "Foto": Bild laden, herunterrechnen und auf eine Palette abbilden (ersetzt nach Rückfrage das aktuelle Bild)
   const photoDlg = createPhotoDialog({
-    getDoc: () => doc,
+    getDoc: () => sheet,
     getPalette: () => palette,
     onApply: d => { keepTileGrid(d); attach(d); scheduleSave(); },
   });
@@ -753,7 +851,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   };
   // "Konsolenimport": PICO-8 (.p8) / Picotron (.gfx) laden (ersetzt nach Rückfrage das aktuelle Bild)
   const consoleImportDlg = createConsoleImportDialog({
-    getDoc: () => doc,
+    getDoc: () => sheet,
     onApply: d => { keepTileGrid(d); attach(d); scheduleSave(); },
   });
   $('consoleImport').onclick = () => { settleSelection(); $('consoleFile').click(); };
@@ -765,7 +863,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   };
   // "Link teilen": das Bild als Link (Bild im Teil nach #) verschicken
   const shareDlg = createShareDialog({
-    getImage: () => ({ width: doc.width, height: doc.height, pixels: doc.compositeFrame(doc.currentFrameId).slice() }),
+    getImage: () => ({ width: sheet.width, height: sheet.height, pixels: sheet.compositeFrame(sheet.currentFrameId).slice() }),
   });
   $('share').onclick = () => { settleSelection(); void shareDlg.open(); };
   $('import').onclick = () => { settleSelection(); $('file').click(); };
@@ -788,6 +886,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   let resizedWhileInactive = false;
   const onResize = () => {
     if (!isActive()) { resizedWhileInactive = true; return; }
+    if (bench) bench.resized = true; // das Blatt beim Schließen neu einpassen
     view.fit(); refresh();
   };
   window.addEventListener('resize', onResize);
@@ -852,10 +951,10 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       palette = s.palette; color = s.color; renderSwatches();
       attach(s.doc);
     },
-    snapshot: () => encodeKlexel(doc, palette, color),
+    snapshot: () => encodeKlexel(sheet, palette, color),
     thumbnail() {
       try {
-        const t = thumbnailPixels(doc.compositeFrame(doc.frames[0].id), doc.width, doc.height);
+        const t = thumbnailPixels(sheet.compositeFrame(sheet.frames[0].id), sheet.width, sheet.height);
         return rgbaToPngDataUrl(t.w, t.h, t.rgba);
       } catch {
         return undefined;
