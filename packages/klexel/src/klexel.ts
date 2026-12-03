@@ -50,6 +50,9 @@ import {
 import { BenchHistory } from './tiles/benchHistory';
 import type { TileGrid } from './tiles/grid';
 import { createBenchBar, type BenchMode } from './ui/benchBar';
+import { createBlendBar } from './ui/blendBar';
+import { blendSeam, maxBlendWidth, type BlendOptions } from './tiles/blend';
+import { seamTiles, previewBlend, applyBlend, type SeamTiles } from './tiles/blendBench';
 import { createTilePickerDialog } from './ui/tilePickerDialog';
 import { createTileMenu } from './ui/tileMenu';
 import { createWrapPreview } from './ui/wrapPreview';
@@ -285,6 +288,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     /** Plätze belegen statt malen (nur Nachbarn) */
     assigning: boolean;
     sheetHistory: History; sheetView: Viewport; sheetCursor: [number, number]; resized: boolean;
+    /** Übergang erzeugen: Vorschau läuft (nur Naht); base = A und B beim Start, jede Änderung rechnet daraus neu */
+    blend: { opts: BlendOptions; base: SeamTiles } | null;
   } | null = null;
 
   const benchBar = createBenchBar({
@@ -297,6 +302,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     setMode: m => setBenchMode(m),
     getAssigning: () => bench?.assigning ?? false,
     setAssigning: on => { if (bench) { bench.assigning = on && bench.mode === 'neighbors'; refresh(); } },
+    blend: () => startBlend(),
     close: () => closeBench(),
   });
 
@@ -378,7 +384,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     benchDoc.tileGrid = { on: true, w: grid.w, h: grid.h, ox: 0, oy: 0, snap: 'off' };
     const hist = new BenchHistory(benchDoc, sheet, history, layout, grid);
     hist.refill();
-    bench = { hist, grid, mode, tile, partner, assigning: false, sheetHistory: history, sheetView: view, sheetCursor: [precision.cursor[0], precision.cursor[1]], resized: false };
+    bench = { hist, grid, mode, tile, partner, assigning: false, sheetHistory: history, sheetView: view, sheetCursor: [precision.cursor[0], precision.cursor[1]], resized: false, blend: null };
     const showGrid = view.showGrid;
     doc = benchDoc; history = hist; view = new Viewport(canvas, benchDoc);
     view.showGrid = showGrid;
@@ -386,9 +392,76 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     view.fit(); refresh();
   }
 
+  // ---- Übergang erzeugen (nur Naht-Werkbank): Vorschau nur in der Werkbank, Übernehmen = ein Undo-Schritt ----
+  const blendBar = createBlendBar({
+    get: () => {
+      const bl = bench?.blend;
+      if (!bl) return null;
+      const { w, h, axis } = bl.base;
+      return { ...bl.opts, axis, maxWidth: maxBlendWidth(w, h, axis, bl.opts.sides) };
+    },
+    setWidth: n => updateBlend({ width: n }),
+    setPattern: p => updateBlend({ pattern: p }),
+    setSides: sd => updateBlend({ sides: sd }),
+    dice: () => updateBlend({ seed: newSeed() }),
+    cancel: () => cancelBlend(),
+    apply: () => applyBlendNow(),
+  });
+  const newSeed = () => (Math.random() * 0x7fffffff) | 0;
+
+  function startBlend(): void {
+    const b = bench;
+    if (!b || b.mode !== 'seam' || b.blend || !b.partner) return;
+    const reason = doc.drawBlockReason();
+    if (reason) { showToast(reason === 'locked' ? 'Ebene gesperrt' : 'Ebene ausgeblendet'); return; }
+    if (b.tile.tx === b.partner.tx && b.tile.ty === b.partner.ty) {
+      showToast('Naht mit derselben Kachel: ein Übergang ändert nichts'); return;
+    }
+    precision.cancel(); endStroke(false); cancelShape(); history.commitProps();
+    b.assigning = false;
+    const base = seamTiles(b.hist.currentLayout, b.grid, doc);
+    if (!base) return;
+    const max = maxBlendWidth(base.w, base.h, base.axis, 'both');
+    b.blend = { base, opts: { width: Math.max(1, Math.ceil(max / 2)), pattern: 'bayer4', seed: newSeed(), sides: 'both' } };
+    updateBlend({});
+  }
+
+  /** Einstellung ändern und die Vorschau aus den Ausgangskacheln neu rechnen */
+  function updateBlend(change: Partial<BlendOptions>): void {
+    const b = bench, bl = b?.blend;
+    if (!b || !bl) return;
+    const o = { ...bl.opts, ...change };
+    const { w, h, axis } = bl.base;
+    o.width = Math.min(Math.max(1, o.width), maxBlendWidth(w, h, axis, o.sides));
+    bl.opts = o;
+    previewBlend(b.hist.currentLayout, b.grid, doc, blendSeam(bl.base.a, bl.base.b, w, h, axis, o));
+    refresh();
+  }
+
+  /** Vorschau verwerfen (Werkbank neu aus dem Blatt füllen) */
+  function cancelBlend(): void {
+    const b = bench;
+    if (!b?.blend) return;
+    b.blend = null;
+    b.hist.refill();
+    refresh();
+  }
+
+  function applyBlendNow(): void {
+    const b = bench, bl = b?.blend;
+    if (!b || !bl) return;
+    const { w, h, axis } = bl.base;
+    const r = blendSeam(bl.base.a, bl.base.b, w, h, axis, bl.opts);
+    b.blend = null;
+    const pushed = applyBlend(b.hist.currentLayout, b.grid, sheet, b.hist, r); // füllt die Werkbank danach neu
+    if (!pushed) { b.hist.refill(); showToast('Keine Änderung'); }
+    refresh(); scheduleSave();
+  }
+
   function closeBench(): void {
     const b = bench;
     if (!b) return;
+    if (b.blend) { b.blend = null; b.hist.refill(); } // Vorschau nie stehen lassen
     precision.cancel(); endStroke(false); cancelShape();
     b.sheetView.showGrid = view.showGrid;
     bench = null;
@@ -480,8 +553,10 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     for (const id of BENCH_LOCKED) $<HTMLButtonElement>(id).disabled = bench !== null;
     root.querySelector<HTMLButtonElement>('[data-tool=select]')!.disabled = bench !== null;
     view.shade = bench ? emptyRects(bench.hist.currentLayout, bench.grid, sheet.width, sheet.height) : null;
-    benchBar.setVisible(bench !== null);
+    benchBar.setVisible(bench !== null && !bench.blend);
     if (bench) benchBar.refresh();
+    blendBar.setVisible(!!bench?.blend);
+    if (bench?.blend) blendBar.refresh();
     view.onion = onionFrames(doc);
     view.scaleHandles = scaleHandles();
     view.scaleLabel = scaleLabel();
@@ -498,8 +573,9 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     }
     view.selectionOverlay = session.selection ? { edges: session.selection.edges(), floating: session.floating } : null;
     view.render();
-    $<HTMLButtonElement>('undo').disabled = !history.canUndo && !session.isFloating;
-    $<HTMLButtonElement>('redo').disabled = !history.canRedo || session.isFloating;
+    // Während der Übergangs-Vorschau kein Undo/Redo (die Vorschau steht nur in der Werkbank)
+    $<HTMLButtonElement>('undo').disabled = !!bench?.blend || (!history.canUndo && !session.isFloating);
+    $<HTMLButtonElement>('redo').disabled = !!bench?.blend || !history.canRedo || session.isFloating;
     panel.refresh();
     framesPanel.refresh();
     selectionBar.refresh();
@@ -759,6 +835,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       refresh(); return;
     }
     if (pointers.size > 2) return;
+    if (bench?.blend) return; // Übergangs-Vorschau: ein Finger malt nicht (zwei Finger zoomen weiter)
     // Plätze belegen: erst beim Loslassen (Tipp), damit Loslassen und Klick nicht im Mini-Blatt landen
     if (bench?.assigning) { assignTap = { id: e.pointerId, sx: cx, sy: cy }; return; }
     if (precisionActive()) { precision.down(cx, cy, e.timeStamp); return; }
@@ -891,10 +968,11 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     (e.currentTarget as HTMLElement).classList.toggle('active', filledShapes);
   };
   $('undo').onclick = () => {
+    if (bench?.blend) return;
     if (undoAction(session) === 'cancel') { session.cancel(); refresh(); scheduleSave(); return; }
     precision.cancel(); endStroke(false); cancelShape(); history.commitProps();
     undoRedo(() => history.undo()); };
-  $('redo').onclick = () => { precision.cancel(); endStroke(false); cancelShape(); history.commitProps(); undoRedo(() => history.redo()); };
+  $('redo').onclick = () => { if (bench?.blend) return; precision.cancel(); endStroke(false); cancelShape(); history.commitProps(); undoRedo(() => history.redo()); };
   /** Undo/Redo ausführen; hat sich dabei die Größe geändert (Schritt resize), Auswahl verwerfen und neu einpassen */
   function undoRedo(run: () => void): void {
     const w = doc.width, h = doc.height;
@@ -906,7 +984,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   listen(document, 'keydown', e => {
     if (isTypingTarget(e.target as HTMLElement | null)) return;
     if (pointers.size > 0 || document.querySelector('dialog[open]')) return;
-    if (bench && e.key === 'Escape') { e.preventDefault(); closeBench(); return; }
+    if (bench && e.key === 'Escape') { e.preventDefault(); if (bench.blend) cancelBlend(); else closeBench(); return; }
     const action = shortcutFor(e);
     if (action) { e.preventDefault(); $(action).click(); return; }
     const selAction = tool === 'select' ? selectionShortcutFor(e) : null;

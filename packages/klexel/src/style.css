@@ -174,6 +174,24 @@ dialog input[type=number] { width:5em; font-size:18px; }
 }
 &.collapsed #benchbar { padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
 
+/* Leiste „Übergang“ (ersetzt die Werkbank-Leiste, solange die Vorschau läuft) */
+#blendbar { background:var(--panel); display:flex; flex-wrap:wrap; gap:4px 8px; padding:4px; justify-content:center; align-items:center; }
+#blendbar[hidden], #blendbar [hidden] { display:none !important; }
+#blendbar .blendbar-title { font-size:14px; opacity:.85; white-space:nowrap; }
+#blendbar .blendbar-group { display:flex; gap:3px; align-items:center; }
+#blendbar button { flex:none; min-width:40px; min-height:40px; padding:0 8px; font-size:14px; }
+#blendbar .blendbar-width { min-width:2ch; text-align:center; font-size:16px; }
+#blendbar .blendbar-apply { border-color:var(--accent); }
+@media (orientation: landscape) {
+  #blendbar { order:1; flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; width:144px; padding:6px 4px; overflow-y:auto; gap:6px; }
+  #blendbar .blendbar-group { flex-wrap:wrap; justify-content:center; }
+  #blendbar button { min-height:36px; padding:0 4px; font-size:12px; min-width:0; }
+  #blendbar [role=radiogroup] button { flex:1 1 40%; }
+  #blendbar .blendbar-end { flex-direction:column; width:100%; }
+  #blendbar .blendbar-end button { width:100%; }
+}
+&.collapsed #blendbar { padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
+
 /* Dialog "Konsolenexport" */
 #consoleDlg, #consoleImportDlg { width:min(94vw, 440px); padding:0; }
 #consoleDlg::backdrop, #consoleImportDlg::backdrop { background:rgba(0,0,0,.6); }
