@@ -182,6 +182,14 @@ dialog input[type=number] { width:5em; font-size:18px; }
 #blendbar button { flex:none; min-width:40px; min-height:40px; padding:0 8px; font-size:14px; }
 #blendbar .blendbar-width { min-width:2ch; text-align:center; font-size:16px; }
 #blendbar .blendbar-apply { border-color:var(--accent); }
+#blendbar [data-bl=cancel], #blendbar [data-bl=apply] { display:flex; align-items:center; justify-content:center; gap:4px; }
+#blendbar svg { width:20px; height:20px; }
+/* Hochformat: zwei Zeilen, ohne Titel; Abbrechen/Übernehmen nur als Symbol */
+@media (orientation: portrait) {
+  #blendbar { gap:3px 6px; }
+  #blendbar .blendbar-title, #blendbar .blendbar-text { display:none; }
+  #blendbar button { padding:0 6px; font-size:13px; }
+}
 @media (orientation: landscape) {
   #blendbar { order:1; flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; width:144px; padding:6px 4px; overflow-y:auto; gap:6px; }
   #blendbar .blendbar-group { flex-wrap:wrap; justify-content:center; }
@@ -258,12 +266,19 @@ dialog input[type=number] { width:5em; font-size:18px; }
 /* Kachelmenü und Wrap-Vorschau */
 #tileMenuDlg { width:min(88vw, 300px); padding:0; }
 #tileMenuDlg::backdrop, #wrapDlg::backdrop { background:rgba(0,0,0,.6); }
-#tileMenuDlg .tm { padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+#tileMenuDlg .tm { padding:14px 16px; display:flex; flex-direction:column; gap:8px; max-height:calc(100dvh - 40px); overflow-y:auto; }
 #tileMenuDlg h2 { margin:0 0 4px; font-size:18px; }
 #tileMenuDlg button { min-height:44px; text-align:left; padding:0 14px; display:flex; flex-direction:column; justify-content:center; }
 #tileMenuDlg .tm-hint { font-size:11px; opacity:.75; }
 #tileMenuDlg .tm-cancel { align-self:flex-end; text-align:center; }
 #tileMenuDlg [hidden] { display:none !important; }
+/* Niedriges Querformat: Einträge in zwei Spalten, damit alles ohne Scrollen passt */
+@media (orientation: landscape) and (max-height: 500px) {
+  #tileMenuDlg { width:min(92vw, 520px); }
+  #tileMenuDlg .tm { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; padding:10px 14px; }
+  #tileMenuDlg h2, #tileMenuDlg .tm-cancel { grid-column:1 / -1; }
+  #tileMenuDlg button { min-height:40px; }
+}
 #wrapDlg { width:min(92vw, 560px); padding:0; }
 #wrapDlg .wp { padding:14px 16px; max-height:calc(100dvh - 40px); overflow:auto; display:flex; flex-direction:column; gap:10px; }
 #wrapDlg h2 { margin:0; font-size:18px; }

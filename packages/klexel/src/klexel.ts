@@ -334,7 +334,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   const tileMenu = createTileMenu();
   const wrapPreview = createWrapPreview();
 
-  /** Kachelmenü: Werkbank (nur wenn 3×3 bei Zoom 2 passt), Wrap-Vorschau, Naht rechts/unten mit einer Kachel aus dem Mini-Blatt */
+  /** Kachelmenü: Werkbank (nur wenn 3×3 bei Zoom 2 passt), Wrap-Vorschau, Naht bzw. Übergang rechts/unten mit einer Kachel aus dem Mini-Blatt */
   async function openTileMenu(t: TileRef): Promise<void> {
     if (bench || tileMenu.isOpen || !sheet.tileGrid.on) return;
     const s = sheet;
@@ -344,13 +344,17 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (!choice || stale()) return;
     if (choice === 'bench') { openBench(wrapLayout(t), 'wrap', t, null); return; }
     if (choice === 'wrap') { wrapPreview.open(sheet, sheet.tileGrid, t); return; }
-    const dir = choice === 'seamRight' ? 'right' : 'down';
+    // Naht oder Übergang: Partner im Mini-Blatt wählen, Naht-Werkbank öffnen; beim Übergang gleich starten
+    const blend = choice === 'blendRight' || choice === 'blendDown';
+    const dir = choice === 'seamRight' || choice === 'blendRight' ? 'right' : 'down';
+    const what = blend ? 'Übergang' : 'Naht';
     const partner = await tilePicker.open({
       doc: sheet, grid: sheet.tileGrid, allowClear: false, mark: null,
-      title: dir === 'right' ? 'Naht rechts: Kachel wählen' : 'Naht unten: Kachel wählen',
+      title: `${what} ${dir === 'right' ? 'rechts' : 'unten'}: Kachel wählen`,
     });
     if (!partner || partner === 'clear' || stale()) return;
     openBench(seamLayout(t, partner, dir), 'seam', t, partner);
+    if (blend) startBlend();
   }
 
   // Langes Drücken mit der Rechteck-Auswahl bei Kachel-Raster: Kachel wählen und Kachelmenü öffnen

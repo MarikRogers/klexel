@@ -1,4 +1,5 @@
 import type { BlendPattern, BlendSides } from '../tiles/blend';
+import { ICON } from './icons';
 
 export interface BlendBarState {
   width: number;
@@ -57,8 +58,8 @@ export function createBlendBar(deps: BlendBarDeps): BlendBar {
     </div>
     <button type="button" data-bl="dice" title="Neue Variante">Würfeln</button>
     <div class="blendbar-group blendbar-end">
-      <button type="button" data-bl="cancel" title="Verwerfen (Esc)">Abbrechen</button>
-      <button type="button" data-bl="apply" class="blendbar-apply" title="In die Kacheln schreiben">Übernehmen</button>
+      <button type="button" data-bl="cancel" title="Verwerfen (Esc)" aria-label="Abbrechen">${ICON.close}<span class="blendbar-text">Abbrechen</span></button>
+      <button type="button" data-bl="apply" class="blendbar-apply" title="In die Kacheln schreiben" aria-label="Übernehmen">${ICON.check}<span class="blendbar-text">Übernehmen</span></button>
     </div>`;
 
   const width = el.querySelector<HTMLOutputElement>('.blendbar-width')!;
@@ -84,9 +85,10 @@ export function createBlendBar(deps: BlendBarDeps): BlendBar {
     btn('[data-bl=minus]').disabled = s.width <= 1;
     btn('[data-bl=plus]').disabled = s.width >= s.maxWidth;
     const [la, lb] = s.axis === 'right' ? ['links', 'rechts'] : ['oben', 'unten'];
-    btn('[data-side=a]').textContent = `nur ${la}`;
+    // Kurz „links“/„rechts“ (passt im Hochformat in eine Zeile); der Tooltip sagt „nur …“
+    btn('[data-side=a]').textContent = la;
     btn('[data-side=a]').title = `Nur die Kachel ${la} ändern`;
-    btn('[data-side=b]').textContent = `nur ${lb}`;
+    btn('[data-side=b]').textContent = lb;
     btn('[data-side=b]').title = `Nur die Kachel ${lb} ändern`;
     for (const b of el.querySelectorAll<HTMLButtonElement>('[data-side], [data-pattern]')) {
       const on = b.dataset.side ? b.dataset.side === s.sides : b.dataset.pattern === s.pattern;

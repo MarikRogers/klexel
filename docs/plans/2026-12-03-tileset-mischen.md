@@ -185,10 +185,16 @@
 - Modify: `packages/klexel/src/klexel.ts`
 
 **Steps:**
-- [ ] Neue Einträge **„Übergang rechts mit …“** und **„Übergang unten mit …“** (Ergebnis `'blendRight' | 'blendDown'`). Sie nutzen denselben Ablauf wie „Naht … mit …“ (Mini-Blatt für den Partner, dann Naht-Werkbank) und starten danach den Übergang.
-- [ ] Platz: Die Naht-Werkbank hat wie bisher keine Platzsperre. Prüfen, dass das Menü mit sechs Einträgen auf 360×640 und 640×360 passt (scrollbar, falls nicht).
-- [ ] Prüfen im Browser: Menü → Übergang rechts mit … → Partner wählen → Leiste offen, Vorschau sichtbar.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] Neue Einträge **„Übergang rechts mit …“** und **„Übergang unten mit …“** (Ergebnis `'blendRight' | 'blendDown'`). Sie nutzen denselben Ablauf wie „Naht … mit …“ (Mini-Blatt für den Partner, dann Naht-Werkbank) und starten danach den Übergang.
+- [x] Platz: Die Naht-Werkbank hat wie bisher keine Platzsperre. Prüfen, dass das Menü mit sechs Einträgen auf 360×640 und 640×360 passt (scrollbar, falls nicht).
+- [x] Prüfen im Browser: Menü → Übergang rechts mit … → Partner wählen → Leiste offen, Vorschau sichtbar.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: Im Browser mit Touch-Emulation geprüft (Playwright, Hochformat 360×640 und Querformat 640×360): langes Drücken auf Kachel (0,0) → Menü mit sechs Einträgen → „Übergang rechts mit …“ → Mini-Blatt „Übergang rechts: Kachel wählen“ → Naht-Werkbank mit laufender Vorschau, Blatt unverändert → Rauschen, Würfeln, Übernehmen → Blatt geändert → Undo stellt her.
+> - **Menü:** Hochformat 300×419 ohne Scrollen. Im niedrigen Querformat zwei Spalten, 520×231 ohne Scrollen. Für noch kleinere Höhen ist das Menü scrollbar.
+> - **Leiste im Hochformat:** zuerst dreizeilig, 180 px hoch; die Fläche war bei 360×640 dann leer. Jetzt zwei Zeilen (91 px): ohne Titel, Seiten kurz „links/beide/rechts“, Abbrechen ✕ und Übernehmen ✓ als Symbole. Die Werkbank ist ganz sichtbar, wenn auch klein.
+>
+> **Befund (Fehler aus Phase 4, eigener Commit):** Nach langem Drücken auf der Fläche liefert das Loslassen einen nachgereichten Klick an derselben Stelle. Dort lag dann ein Menüeintrag, der sofort ausgelöst wurde („Naht rechts mit …“), das Menü schien sich nur kurz zu öffnen. Nachgestellt mit Touch-Emulation in Chromium. Ob echte Geräte diesen Klick senden, ist offen (Gerätetest). Lösung wie beim Mini-Blatt: Ein Klick zählt nur, wenn sein Pointer im Menü gedrückt wurde; Tastatur-Klicks (`detail` 0) zählen immer.
 
 ### Task 5: Abschluss
 

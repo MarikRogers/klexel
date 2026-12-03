@@ -59,6 +59,7 @@ export const ICON = {
   flipV: svg('<path d="M4 12h16" stroke-dasharray="2 2"/><path d="M7 9 17 3v6z"/><path d="m7 15 10 6v-6z" fill="currentColor" fill-opacity=".4"/>'),
   rotate: svg('<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>'),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   // Onion Skin: zwei versetzte Kreise
   onion: svg('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2"/>'),
 };
