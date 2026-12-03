@@ -185,5 +185,17 @@
 
 ### Task 5: Abschluss
 
-- [ ] Alle Tests und Typprüfung; Durchgang im Browser auch im Hochformat (Dialog passt auf 360 px Breite).
-- [ ] Spec des Tileset-Modus: Arbeitsschritt als eingeschoben und umgesetzt vermerken. Plan: Ergebnis notieren.
+- [x] Alle Tests und Typprüfung; Durchgang im Browser auch im Hochformat (Dialog passt auf 360 px Breite).
+- [x] Spec des Tileset-Modus: Arbeitsschritt als eingeschoben und umgesetzt vermerken. Plan: Ergebnis notieren.
+
+> Ergebnis 2026-12-03: alle Tests grün (Klexel 720, gesamt 1675), Typprüfung fehlerfrei.
+>
+> Durchgang im Browser mit Touch-Emulation (Playwright, Tippen statt Klicken), Hochformat 360×640 und Querformat 640×360: Dialog öffnen, „Leinwand ändern“, „Als Tileset“, 16×16 × 2×3 → 32×48 mit Raster, Undo → 32×32 (Raster bleibt an, wie festgelegt).
+> - Hochformat: Dialog 322×508, ganz im Bild, kein Scrollen.
+> - Querformat: zuerst musste man zum Button scrollen. Dort sind jetzt Abstände kleiner und die Erklärzeile ausgeblendet; danach 560×320 ohne Scrollen.
+>
+> Offen (nur auf echten Geräten prüfbar): Zifferntastatur und Tippen in die Textfelder unter iOS/Android.
+
+## Ergebnis
+
+Alle fünf Tasks umgesetzt am 2026-12-03 (Commits 409912a, f235e0d, 64c33fa, 09c5b11 und der Abschluss-Commit). Offen ist nur der Gerätetest des Dialogs.

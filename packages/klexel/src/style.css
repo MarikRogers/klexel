@@ -309,6 +309,11 @@ dialog input[type=number] { width:5em; font-size:18px; }
   #newDlg { width:min(92vw, 560px); }
   #newDlg .ni-tiles .ni-grid { grid-template-columns:repeat(4, 1fr); }
   #newDlg .ni-group button, #newDlg .ni-grid input, #newDlg .row button { min-height:40px; }
+  /* Niedrige Querformat-Bildschirme: ohne Scrollen bis zum Button */
+  #newDlg .ni { padding:10px 16px; gap:6px; }
+  #newDlg h2 { font-size:18px; }
+  #newDlg .ni-note { display:none; }
+  #newDlg .ni-check { min-height:36px; }
 }
 
 /* Pinselgröße für Stift und Radierer */
