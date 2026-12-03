@@ -1,0 +1,98 @@
+import { describe, it, expect } from 'vitest';
+import { resizeCel, tilesetSize, newImageFromInputs, resizeDefaults } from './resize';
+import { DEFAULT_TILE_GRID, type TileGrid } from '../tiles/grid';
+
+/** Cel w×h, Pixel (x,y) = Wert y*100 + x + 1 (nie 0) */
+function numbered(w: number, h: number): Uint32Array {
+  const c = new Uint32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) c[y * w + x] = y * 100 + x + 1;
+  return c;
+}
+
+describe('resizeCel (Anker oben links)', () => {
+  it('verkleinern schneidet rechts und unten ab', () => {
+    const r = resizeCel(numbered(4, 3), 4, 3, 2, 2);
+    expect(Array.from(r)).toEqual([1, 2, 101, 102]);
+  });
+
+  it('vergrößern behält den Inhalt oben links, neue Fläche transparent', () => {
+    const r = resizeCel(numbered(2, 2), 2, 2, 3, 3);
+    expect(Array.from(r)).toEqual([1, 2, 0, 101, 102, 0, 0, 0, 0]);
+  });
+
+  it('gemischt: breiter und niedriger', () => {
+    const r = resizeCel(numbered(2, 3), 2, 3, 4, 2);
+    expect(Array.from(r)).toEqual([1, 2, 0, 0, 101, 102, 0, 0]);
+  });
+
+  it('gemischt: schmaler und höher', () => {
+    const r = resizeCel(numbered(3, 1), 3, 1, 1, 3);
+    expect(Array.from(r)).toEqual([1, 0, 0]);
+  });
+
+  it('gleiche Größe: Kopie, nicht dasselbe Array', () => {
+    const c = numbered(3, 2);
+    const r = resizeCel(c, 3, 2, 3, 2);
+    expect(Array.from(r)).toEqual(Array.from(c));
+    expect(r).not.toBe(c);
+  });
+
+  it('wirft bei falscher Cel-Länge', () => {
+    expect(() => resizeCel(new Uint32Array(5), 2, 3, 2, 2)).toThrow();
+  });
+});
+
+describe('tilesetSize', () => {
+  it('Gesamtgröße = Kachel × Anzahl', () => {
+    expect(tilesetSize(16, 16, 8, 4)).toEqual({ width: 128, height: 64 });
+    expect(tilesetSize(8, 12, 3, 5)).toEqual({ width: 24, height: 60 });
+  });
+  it('null über 128 oder bei ungültigen Zahlen', () => {
+    expect(tilesetSize(16, 16, 9, 1)).toBeNull();
+    expect(tilesetSize(16, 16, 1, 9)).toBeNull();
+    expect(tilesetSize(0, 16, 1, 1)).toBeNull();
+    expect(tilesetSize(16, 16, 0, 1)).toBeNull();
+    expect(tilesetSize(1.5, 16, 1, 1)).toBeNull();
+    expect(tilesetSize(NaN, 16, 1, 1)).toBeNull();
+  });
+});
+
+describe('newImageFromInputs', () => {
+  const size = { w: '32', h: '24', tw: '16', th: '16', cols: '4', rows: '2' };
+  it('Größe: Breite × Höhe, ohne Kachel', () => {
+    expect(newImageFromInputs(false, size)).toEqual({ width: 32, height: 24 });
+  });
+  it('Tileset: Kachel × Anzahl, mit Kachel', () => {
+    expect(newImageFromInputs(true, size)).toEqual({ width: 64, height: 32, tile: { w: 16, h: 16 } });
+  });
+  it('Leerzeichen am Rand sind erlaubt', () => {
+    expect(newImageFromInputs(false, { ...size, w: ' 32 ' })).toEqual({ width: 32, height: 24 });
+  });
+  it('ungültig: leer, gebrochen, negativ, 0, über 128, Buchstaben', () => {
+    for (const w of ['', '3.5', '-4', '0', '129', 'abc', '1e2']) expect(newImageFromInputs(false, { ...size, w })).toBeNull();
+    expect(newImageFromInputs(true, { ...size, cols: '9' })).toBeNull(); // 144 breit
+    expect(newImageFromInputs(true, { ...size, th: '' })).toBeNull();
+  });
+  it('im jeweils anderen Modus zählen die fremden Felder nicht', () => {
+    expect(newImageFromInputs(false, { ...size, cols: 'x' })).toEqual({ width: 32, height: 24 });
+    expect(newImageFromInputs(true, { ...size, w: 'x' })).toEqual({ width: 64, height: 32, tile: { w: 16, h: 16 } });
+  });
+});
+
+describe('resizeDefaults', () => {
+  const grid = (p: Partial<TileGrid> = {}): TileGrid => ({ ...DEFAULT_TILE_GRID, ...p });
+  it('Raster aus: aktuelle Größe, Tileset aus, zuletzt eingestellte Kachelgröße mit passender Anzahl', () => {
+    expect(resizeDefaults(40, 20, grid())).toEqual({ tileset: false, w: 40, h: 20, tw: 16, th: 16, cols: 3, rows: 2 });
+    expect(resizeDefaults(40, 20, grid({ w: 8, h: 8 }))).toMatchObject({ tileset: false, tw: 8, th: 8, cols: 5, rows: 3 });
+  });
+  it('Raster an: Kachelgröße des Rasters, Anzahl aufgerundet', () => {
+    expect(resizeDefaults(40, 20, grid({ on: true, w: 8, h: 6 }))).toEqual({ tileset: true, w: 40, h: 20, tw: 8, th: 6, cols: 5, rows: 4 });
+  });
+  it('aufgerundet über 128: abgerundet', () => {
+    // 128 / 48 = 2,67 → 3 × 48 = 144 > 128 → 2
+    expect(resizeDefaults(128, 128, grid({ on: true, w: 48, h: 48 }))).toMatchObject({ cols: 2, rows: 2 });
+  });
+  it('Kachel größer als das Bild: Anzahl 1', () => {
+    expect(resizeDefaults(10, 10, grid({ on: true, w: 32, h: 32 }))).toMatchObject({ cols: 1, rows: 1 });
+  });
+});

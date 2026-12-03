@@ -54,12 +54,22 @@
 - Test: `packages/klexel/src/model/resize.test.ts`
 
 **Steps:**
-- [ ] Tests zuerst, dann umsetzen:
+- [x] Tests zuerst, dann umsetzen:
   - `resizeCel(cel, w0, h0, w1, h1): Uint32Array`: Anker oben links. Abschneiden und Erweitern in jeder Richtung, auch gemischt (breiter, aber niedriger).
   - `tilesetSize(tileW, tileH, cols, rows)` → `{ width, height } | null`. `null` bei ungültigen Zahlen oder einer Gesamtgröße über `MAX_IMAGE_SIZE`.
   - `newImageFromInputs(mode, v)`: prüft Textfelder wie `gridFromInputs` (nur ganze Zahlen, 1..128) und liefert `{ width, height, tile?: { w, h } } | null`.
   - `resizeDefaults(width, height, grid)`: Vorbelegung für „Leinwand ändern" (bei Raster an: Kachelgröße und `ceil(Größe / Kachel)`).
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: 17 Tests in `resize.test.ts`, alle grün (Klexel 701, gesamt 1656), Typprüfung fehlerfrei.
+>
+> Mutationsprüfung von Hand: sieben Mutationen, jede macht mindestens einen Test rot:
+> - `resizeCel`: Breite nicht begrenzt, falsche Zielzeile, Längenprüfung weg
+> - `tilesetSize`: Höhe nicht begrenzt
+> - `newImageFromInputs`: Zahlenformat nicht geprüft, Bereich nicht geprüft
+> - `resizeDefaults`: Anzahl nicht begrenzt
+>
+> Abweichung: Die Signatur ist `newImageFromInputs(tileset: boolean, v)` statt `(mode, v)`. `resizeDefaults` nimmt auch bei ausgeschaltetem Raster dessen zuletzt eingestellte Kachelgröße (Standard 16), nicht fest 16.
 
 ### Task 2: History-Schritt `resize`
 
