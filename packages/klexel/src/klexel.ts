@@ -424,7 +424,11 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const max = maxBlendWidth(base.w, base.h, base.axis, 'both');
     b.blend = { base, opts: { width: Math.max(1, Math.ceil(max / 2)), pattern: 'bayer4', seed: newSeed(), sides: 'both' } };
     updateBlend({});
+    fitAfterBarChange();
   }
+
+  /** Übergangs- und Werkbank-Leiste sind verschieden groß (im Querformat 144 bzw. 72 px breit): neu einpassen */
+  function fitAfterBarChange(): void { view.fit(); refresh(); }
 
   /** Einstellung ändern und die Vorschau aus den Ausgangskacheln neu rechnen */
   function updateBlend(change: Partial<BlendOptions>): void {
@@ -444,7 +448,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (!b?.blend) return;
     b.blend = null;
     b.hist.refill();
-    refresh();
+    fitAfterBarChange();
   }
 
   function applyBlendNow(): void {
@@ -455,7 +459,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     b.blend = null;
     const pushed = applyBlend(b.hist.currentLayout, b.grid, sheet, b.hist, r); // füllt die Werkbank danach neu
     if (!pushed) { b.hist.refill(); showToast('Keine Änderung'); }
-    refresh(); scheduleSave();
+    fitAfterBarChange(); scheduleSave();
   }
 
   function closeBench(): void {

@@ -139,26 +139,44 @@
 - Modify: `packages/klexel/src/style.css`
 
 **Steps:**
-- [ ] **Leiste** (`#blendbar`, ersetzt die Werkbank-Leiste, solange der Übergang läuft):
+- [x] **Leiste** (`#blendbar`, ersetzt die Werkbank-Leiste, solange der Übergang läuft):
   - **Breite** mit − / Zahl / +.
   - **Muster:** Bayer 2×2, Bayer 4×4, Rauschen, Stufen.
   - **Würfeln:** nur bei Rauschen und Stufen.
   - **Seiten:** A, B, beide.
   - **Abbrechen** und **Übernehmen**.
   - Passt auf 360 px Breite. Bei Bedarf in zwei Zeilen; die Fläche verkleinert sich dann wie bei der Werkbank-Leiste.
-- [ ] **Zustand** `blend` in `klexel.ts` (`{ width, pattern, seed, sides, base }`, `base` = A und B beim Start):
+- [x] **Zustand** `blend` in `klexel.ts` (`{ width, pattern, seed, sides, base }`, `base` = A und B beim Start):
   - Jede Änderung rechnet aus `base` neu und zeigt die Vorschau. Sie wird also nicht auf eine frühere Vorschau aufgesetzt.
   - Start nur bei Naht-Werkbank und zeichenbarer Ebene, sonst Hinweis.
   - Laufende Striche, Formen und den Präzisionscursor vorher abbrechen.
-- [ ] **Sperren während des Übergangs:** Zeichnen auf der Fläche (Pointer-Down malt nicht, Zwei-Finger-Zoom und Mitteltaste gehen), Undo/Redo, Werkzeugwechsel. Esc bricht ab.
-- [ ] **Aufräumen auf allen Wegen:** Werkbank schließen (Fertig, Esc), `attach` (Projektwechsel), Ebenen-/Frame-Wechsel sind in der Werkbank ohnehin gesperrt. Bei jedem dieser Wege wird die Vorschau verworfen (`refill`), bevor etwas anderes passiert.
-- [ ] Prüfen im Browser:
+- [x] **Sperren während des Übergangs:** Zeichnen auf der Fläche (Pointer-Down malt nicht, Zwei-Finger-Zoom und Mitteltaste gehen), Undo/Redo, Werkzeugwechsel. Esc bricht ab.
+- [x] **Aufräumen auf allen Wegen:** Werkbank schließen (Fertig, Esc), `attach` (Projektwechsel), Ebenen-/Frame-Wechsel sind in der Werkbank ohnehin gesperrt. Bei jedem dieser Wege wird die Vorschau verworfen (`refill`), bevor etwas anderes passiert.
+- [x] Prüfen im Browser:
   - Naht Gras | Weg, Übergang mit Bayer 4×4, Breite 4, „beide“ → Vorschau, Blatt unverändert. Übernehmen → beide Quellen im Blatt geändert, ein Undo.
   - Nur B → A im Blatt unverändert.
   - Würfeln ändert das Rauschen. Abbrechen → Werkbank wie vorher.
   - Esc und „Fertig“ während der Vorschau hinterlassen nichts.
   - Gesperrte Ebene → Hinweis.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: Klexel 746 Tests (gesamt 1701), Typprüfung fehlerfrei.
+>
+> Im Browser geprüft (Playwright, 1000×800): Kacheln Gras (0,0) und Weg (2,1), Naht rechts über Rechtsklick → Mini-Blatt.
+> - **Übergang:** Leiste statt Werkbank-Leiste, Vorschau Bayer 4×4 Breite 4. Das Blatt bleibt unverändert.
+> - **Während der Vorschau:** Stift-Tipp und Strg+Z ändern nichts. Breite −/+, alle Muster und Würfeln ändern die Vorschau.
+> - **Abbrechen und Esc** stellen die Werkbank bitgleich her.
+> - **Übernehmen** mit „nur rechts“: Das Blatt ist geändert, Kachel A bitgleich, ein Undo stellt her, Redo ebenso.
+> - **Schließen:** Esc, Esc schließt Vorschau und Werkbank ohne Spuren.
+> - **Gesperrte Ebene** → Hinweis „Ebene gesperrt“. Naht unten → Seiten heißen „nur oben/unten“.
+> - Keine Seitenfehler.
+>
+> Befunde und Korrekturen:
+> - **Bayer 2×2 bei Breite 2 mischte nur auf der B-Seite** (Befund aus Task 2, im Bild sichtbar). Ursache: Die Muster-Koordinate quer zur Naht war die Position im Band. Jetzt ist es der **Abstand zur Naht** innerhalb der Kachel, und Rauschen hat je Seite einen eigenen Hash. Jede Spalte einer Bayer-Matrix ist unter `T → 1 − T` symmetrisch, deshalb mischen beide Seiten gleich stark. Neuer Test: B-Anteil in A = A-Anteil in B je Abstand, für 2×2 und 4×4 bei mehreren Breiten. Die Mutation „alte Koordinate“ macht ihn rot.
+> - Ein erster Versuch mit zusätzlicher Spiegelung (`1 − T` auf der A-Seite) war überflüssig. Die Mutationsprüfung zeigte, dass er nichts ändert, deshalb wurde er wieder entfernt.
+> - **Ansicht nach dem Umschalten der Leisten neu einpassen:** Im Querformat ist die Übergangs-Leiste 144 px breit, die Werkbank-Leiste 72 px. Ohne neues Einpassen war die Werkbank rechts abgeschnitten.
+> - **Abweichung:** Werkzeugwechsel ist während der Vorschau nicht gesperrt. Er ist harmlos, weil ein Finger auf der Fläche dann nichts tut.
+> - **Naht mit derselben Kachel:** Hinweis „ein Übergang ändert nichts“ statt Leiste.
 
 ### Task 4: Einstieg über das Kachelmenü
 

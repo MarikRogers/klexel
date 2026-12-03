@@ -33,14 +33,17 @@ function hash01(...ns: number[]): number {
 }
 
 /**
- * Schwelle des Musters in [0, 1). `along` = Position längs der Naht, `across` = Position im Band (0 = Rand auf der
- * A-Seite). Ein Pixel nimmt B, wenn seine Wahrscheinlichkeit größer ist.
+ * Schwelle des Musters in [0, 1); ein Pixel nimmt B, wenn seine Wahrscheinlichkeit größer ist.
+ * `along` = Position längs der Naht, `dist` = Abstand von der Naht innerhalb einer Kachel (0 = direkt an der Naht),
+ * `side` = 0 für A, 1 für B (nur Rauschen nutzt es).
+ * Bayer über den Abstand zur Naht: Jede Spalte einer Bayer-Matrix ist unter T → 1 − T symmetrisch, daher mischen
+ * beide Seiten gleich stark (über die Position im Band gezählt mischte 2×2 bei Breite 2 nur auf der B-Seite).
  */
-export function patternThreshold(pattern: BlendPattern, seed: number, along: number, across: number): number {
+export function patternThreshold(pattern: BlendPattern, seed: number, along: number, dist: number, side: 0 | 1 = 1): number {
   switch (pattern) {
-    case 'bayer2': return (BAYER2[(along & 1) * 2 + (across & 1)] + 0.5) / 4;
-    case 'bayer4': return (BAYER4[(along & 3) * 4 + (across & 3)] + 0.5) / 16;
-    case 'noise': return hash01(seed, along, across);
+    case 'bayer2': return (BAYER2[(along & 1) * 2 + (dist & 1)] + 0.5) / 4;
+    case 'bayer4': return (BAYER4[(along & 3) * 4 + (dist & 3)] + 0.5) / 16;
+    case 'noise': return hash01(seed, along, dist, side);
     case 'steps': return hash01(seed, along, 0x5eed);
   }
 }
@@ -64,14 +67,15 @@ export function blendSeam(a: Uint32Array, b: Uint32Array, w: number, h: number, 
 
   for (let along = 0; along < alongLen; along++) {
     for (let t = 0; t < band; t++) {
-      const takeB = (t + 0.5) / band > patternThreshold(o.pattern, o.seed, along, t);
+      const p = (t + 0.5) / band;
       if (inA && t < k) {
-        // Band in A: die letzten k Spalten/Zeilen vor der Naht
+        // Band in A: die letzten k Spalten/Zeilen vor der Naht; Abstand zur Naht k − 1 − t
         const i = idx(along, across - k + t);
-        outA[i] = takeB ? b[i] : a[i];
+        outA[i] = p > patternThreshold(o.pattern, o.seed, along, k - 1 - t, 0) ? b[i] : a[i];
       } else {
-        const i = idx(along, t - (inA ? k : 0));
-        outB[i] = takeB ? b[i] : a[i];
+        const d = t - (inA ? k : 0);
+        const i = idx(along, d);
+        outB[i] = p > patternThreshold(o.pattern, o.seed, along, d, 1) ? b[i] : a[i];
       }
     }
   }

@@ -72,6 +72,19 @@ describe('blendSeam', () => {
     expect(cols[0]).toBeLessThan(cols[2 * k - 1]);
   });
 
+  it('Bayer bei beiden Seiten: an der Naht gespiegelt, beide Seiten mischen gleich stark (auch 2×2 bei Breite 2)', () => {
+    for (const [pattern, k] of [['bayer2', 1], ['bayer2', 2], ['bayer2', 3], ['bayer4', 2], ['bayer4', 4], ['bayer4', 5]] as Array<[BlendPattern, number]>) {
+      const w = 12, h = 16, a = tile(w, h, A), b = tile(w, h, B);
+      const r = blendSeam(a, b, w, h, 'right', opts({ width: k, pattern }));
+      for (let d = 0; d < k; d++) {
+        const bInA = fractionB(r.a, w, h, w - 1 - d), aInB = 1 - fractionB(r.b, w, h, d);
+        expect(bInA).toBe(aInB);
+        // Die Spalte direkt an der Naht mischt immer (vorher bei 2×2 / Breite 2 nur auf der B-Seite)
+        if (d === 0) { expect(bInA).toBeGreaterThan(0); expect(bInA).toBeLessThan(1); }
+      }
+    }
+  });
+
   it('Rauschen: Anteil je Spalte im Mittel nahe der Wahrscheinlichkeit', () => {
     const w = 32, h = 128, k = 16, a = tile(w, h, A), b = tile(w, h, B);
     const r = blendSeam(a, b, w, h, 'right', opts({ width: k, pattern: 'noise', seed: 42 }));
