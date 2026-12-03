@@ -1,4 +1,5 @@
-import { PixelDocument, Color, Frame, Layer, LayerProps, blendOver, layerActions, frameActions } from './Document';
+import { PixelDocument, Color, Frame, Layer, LayerProps, blendOver, layerActions, frameActions, validSize, MAX_PIXELS } from './Document';
+import { resizeCel } from './resize';
 
 interface Change { i: number; before: Color; after: Color }
 
@@ -13,7 +14,11 @@ type Step =
   | { kind: 'duplicateFrame'; frame: Frame; index: number; prevCurrent: number; cels: Map<number, Uint32Array | undefined> }
   | { kind: 'removeFrame'; frame: Frame; index: number; prevCurrent: number; nextCurrent: number; cels: Map<number, Uint32Array | undefined> }
   | { kind: 'moveFrame'; id: number; from: number; to: number }
-  | { kind: 'renameFrame'; id: number; before: string | undefined; after: string | undefined };
+  | { kind: 'renameFrame'; id: number; before: string | undefined; after: string | undefined }
+  | { kind: 'resize'; before: SizedCels; after: SizedCels };
+
+/** Größe und alle Cels des Dokuments: Ebene → Frame → Cel */
+interface SizedCels { width: number; height: number; cels: Map<number, Map<number, Uint32Array>> }
 
 function snapshot(l: LayerProps): LayerProps {
   return { name: l.name, visible: l.visible, locked: l.locked, opacity: l.opacity };
@@ -144,6 +149,33 @@ export class History {
     this.lastPush = null;
     this.apply(step, 'redo');
     this.undoStack.push(step);
+    return true;
+  }
+
+  /**
+   * Ändert die Leinwandgröße, Anker oben links (rechts/unten abschneiden bzw. transparent erweitern).
+   * Alle Ebenen und Frames; fehlende Cels bleiben fehlend. Ein Undo-Schritt.
+   * false (ohne Änderung) bei offenem Strich, ungültiger oder gleicher Größe oder überschrittenem Speicherbudget.
+   */
+  resize(width: number, height: number): boolean {
+    const doc = this.doc;
+    if (this.current || !validSize(width, height)) return false;
+    if (width === doc.width && height === doc.height) return false;
+    if (width * height * doc.layers.length * doc.frames.length > MAX_PIXELS) return false;
+    const before: SizedCels = { width: doc.width, height: doc.height, cels: new Map() };
+    const after: SizedCels = { width, height, cels: new Map() };
+    for (const l of doc.layers) {
+      const b = new Map<number, Uint32Array>(), a = new Map<number, Uint32Array>();
+      for (const [f, c] of l.cels) {
+        b.set(f, c.slice());
+        a.set(f, resizeCel(c, doc.width, doc.height, width, height));
+      }
+      before.cels.set(l.id, b);
+      after.cels.set(l.id, a);
+    }
+    const step: Step = { kind: 'resize', before, after };
+    this.apply(step, 'redo');
+    this.push(step);
     return true;
   }
 
@@ -394,6 +426,11 @@ export class History {
       case 'renameFrame':
         doc.renameFrame(step.id, (undo ? step.before : step.after) ?? '');
         return;
+      case 'resize': {
+        const s = undo ? step.before : step.after;
+        doc.resizeTo(s.width, s.height, s.cels); // kopiert die Cels
+        return;
+      }
     }
   }
 }

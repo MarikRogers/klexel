@@ -46,9 +46,16 @@ export interface DocumentState {
   onion?: boolean;
 }
 
+/** Ganze Zahlen 1..MAX_SIZE */
+export function validSize(width: number, height: number): boolean {
+  return Number.isInteger(width) && Number.isInteger(height) && width >= 1 && height >= 1 && width <= MAX_SIZE && height <= MAX_SIZE;
+}
+
 export class PixelDocument {
-  readonly width: number;
-  readonly height: number;
+  private _width: number;
+  private _height: number;
+  get width(): number { return this._width; }
+  get height(): number { return this._height; }
   layers: Layer[];
   activeId: number;
   nextId: number;
@@ -62,11 +69,11 @@ export class PixelDocument {
   private caches = new Map<number, Uint32Array>();
 
   constructor(width: number, height: number) {
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > MAX_SIZE || height > MAX_SIZE) {
+    if (!validSize(width, height)) {
       throw new RangeError(`Größe muss 1..${MAX_SIZE} sein`);
     }
-    this.width = width;
-    this.height = height;
+    this._width = width;
+    this._height = height;
     this.layers = [{ id: 1, name: 'Ebene 1', visible: true, locked: false, opacity: 100, cels: new Map() }];
     this.activeId = 1;
     this.nextId = 2;
@@ -130,6 +137,28 @@ export class PixelDocument {
       layer.cels.set(frameId, cel);
     }
     return cel;
+  }
+
+  /**
+   * Tauscht Größe und alle Cels aus (für den History-Schritt `resize`). `cels` braucht einen Eintrag je Ebene;
+   * die Arrays werden kopiert, damit der Schritt seine eigenen behält. Verwirft alle Composite-Caches.
+   */
+  resizeTo(width: number, height: number, cels: Map<number, Map<number, Uint32Array>>): void {
+    if (!validSize(width, height)) throw new RangeError(`Größe muss 1..${MAX_SIZE} sein`);
+    const n = width * height;
+    for (const l of this.layers) {
+      const m = cels.get(l.id);
+      if (!m) throw new RangeError(`Cels für Ebene ${l.id} fehlen`);
+      for (const c of m.values()) if (c.length !== n) throw new RangeError('Cel passt nicht zur Größe');
+    }
+    this._width = width;
+    this._height = height;
+    for (const l of this.layers) {
+      const copy = new Map<number, Uint32Array>();
+      for (const [f, c] of cels.get(l.id)!) copy.set(f, c.slice());
+      l.cels = copy;
+    }
+    this.touch();
   }
 
   fitsBudget(extraLayers = 0, extraFrames = 0): boolean {

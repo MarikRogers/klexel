@@ -259,6 +259,7 @@ describe('BenchHistory: Ebenen, Frames, Belegung', () => {
     expect(() => bh.addLayer()).toThrow();
     expect(() => bh.removeFrame()).toThrow();
     expect(() => bh.setProps(1, { visible: false })).toThrow();
+    expect(() => bh.resize(2, 2)).toThrow();
     expect(bh.commitProps()).toBe(false);
   });
 

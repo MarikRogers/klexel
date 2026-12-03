@@ -79,15 +79,15 @@
 - Test: `packages/klexel/src/model/resize.test.ts` (oder `history.test.ts`)
 
 **Steps:**
-- [ ] `PixelDocument`:
+- [x] `PixelDocument`:
   - `width`/`height` nur noch privat schreibbar (öffentlich lesbar über Getter).
   - `resizeTo(w, h, cels: Map<layerId, Map<frameId, Uint32Array>>)` tauscht Größe und Cels und verwirft alle Composite-Caches.
   - Größenprüfung wie im Konstruktor.
-- [ ] `History.resize(w, h): boolean`:
+- [x] `History.resize(w, h): boolean`:
   - Prüft das Budget, baut die neuen Cels mit `resizeCel` und legt einen Schritt `{ kind: 'resize', before, after }` ab (beide mit Größe und Cels).
   - `apply` tauscht in beide Richtungen.
   - Während eines offenen Strichs: `false`, keine Änderung.
-- [ ] Tests:
+- [x] Tests:
   - Ändern und Undo/Redo: Pixel, Größe und `getComposite` stimmen.
   - Pixel-Schritt vor dem Ändern: nach Undo des `resize` korrekt zurücknehmbar.
   - Pixel-Schritt nach dem Ändern: Undo/Redo in der neuen Größe.
@@ -95,8 +95,17 @@
   - Budget überschritten: `false`, Dokument unverändert.
   - Gleiche Größe: `false`, kein Schritt.
   - `dropLast` nach `resize`.
-- [ ] Mutationsprüfung von Hand: Cache nicht verworfen bzw. `before` nicht gesichert, dann muss je ein Test rot werden.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] Mutationsprüfung von Hand: Cache nicht verworfen bzw. `before` nicht gesichert, dann muss je ein Test rot werden.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: 12 Tests in `historyResize.test.ts`, alle grün (Klexel 713, gesamt 1668), Typprüfung fehlerfrei.
+>
+> Mutationsprüfung von Hand: fünf Mutationen, jede macht mindestens einen Test rot:
+> - Cache nicht verworfen (2 rot), `before` nicht gesichert (5 rot)
+> - Cels in `resizeTo` nicht kopiert (1 rot; der Test dafür war zuerst wirkungslos, weil die Ebene kein Cel hatte, und wurde korrigiert)
+> - Budgetprüfung weg, Gleiche-Größe-Prüfung weg (je 1 rot)
+>
+> Ergänzungen: `validSize()` in `Document.ts` (Konstruktor und `resizeTo` teilen die Prüfung); ungültige Größen liefern `false`. `BenchHistory.resize` wirft wie die Ebenen- und Frame-Methoden. Tests in eigener Datei statt in `resize.test.ts`.
 
 ### Task 3: Größenwechsel in Ansicht und App
 

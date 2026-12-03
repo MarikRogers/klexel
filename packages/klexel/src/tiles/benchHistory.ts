@@ -141,8 +141,9 @@ export class BenchHistory extends History {
   override cancelProps(): void { this.sheetHistory.cancelProps(); }
 
   private blocked(): never {
-    throw new Error('In der Werkbank sind Ebenen und Frames gesperrt');
+    throw new Error('In der Werkbank sind Ebenen, Frames und die Leinwandgröße gesperrt');
   }
+  override resize(_w: number, _h: number): boolean { return this.blocked(); }
   override addLayer(): Layer | null { return this.blocked(); }
   override duplicateLayer(): Layer | null { return this.blocked(); }
   override removeLayer(): boolean { return this.blocked(); }
