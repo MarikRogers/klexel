@@ -188,7 +188,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   });
 
   // ---- Stempeln: jeder Tipp setzt die Zwischenablage an die Kachel (ohne Raster mittig unter den Finger) ----
-  /** Versuch (Spec): Ziehen stempelt bei aktivem Raster in jede neu berührte Kachel; false schaltet das ab. */
+  /** Ziehen stempelt bei aktivem Raster in jede neu berührte Kachel (Gerätetest bestanden); false schaltet das ab. */
   const STAMP_DRAG = true;
   let stamping = false;
   /** Laufender Stempelzug: bereits gestempelte Kacheln */

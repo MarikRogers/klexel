@@ -1,6 +1,6 @@
 # Tileset-Modus – Design (Entwurf)
 
-Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–3 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`); offen: Gerätetest Stempeln durch Ziehen · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
+Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–3 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`); Gerätetest 2026-12-03 bestanden (Stempeln durch Ziehen bleibt, langes Drücken unter iOS Safari geht) · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
 
 ## Ziel
 
@@ -17,7 +17,7 @@ Ebenfalls entschieden (zweite Runde):
 
 - Die vier Übergangs-Varianten laufen über **eine** gemeinsame Ansicht, die **Kachel-Werkbank**, sofern der Platz reicht. Sonst sind sie über ein **Kontextmenü** erreichbar (vom Nutzer bestätigt, siehe Abschnitt 4).
 - Ein **Tipp auf eine leere (ganz transparente) Kachel** oder außerhalb des Bildes hebt die Auswahl auf; ein Tipp auf eine Kachel mit Inhalt wählt sie.
-- **Stempeln durch Ziehen** wird als Versuch umgesetzt und am Gerät erprobt; es bleibt nur, wenn es sich bewährt.
+- **Stempeln durch Ziehen** wird als Versuch umgesetzt und am Gerät erprobt; es bleibt nur, wenn es sich bewährt. (Gerätetest 2026-12-03: bewährt, bleibt.)
 - **Einrasten beim Skalieren** über die Griffe gehört zu Phase 2.
 
 Nicht Teil dieser Spec:
@@ -72,7 +72,7 @@ Gilt nur, wenn das Kachel-Raster an ist und `snap ≠ 'off'`.
   - Schwebend: setzt die schwebende Auswahl ab und lässt eine Kopie an derselben Stelle schweben (wie Alt-Ziehen in Aseprite). Mehrfaches Tippen erzeugt so mehrere Kopien hintereinander.
   - Danach zieht man die Kopie an die Zielkachel, mit Einrasten.
 - **Stempeln:** Ein neuer Umschalter **Stempeln** in der Auswahlleiste ist aktiv, sobald etwas in der Zwischenablage liegt. Im Stempelmodus setzt jeder Tipp den Inhalt der Zwischenablage so, dass seine linke obere Ecke an der linken oberen Ecke der angetippten Kachel liegt. Ist das Raster aus, landet der Inhalt mittig unter dem Finger.
-  - Jeder Tipp ist **ein** Undo-Schritt. **Versuch:** Ziehen stempelt in jede neu berührte Kachel, und der ganze Zug ist ein Undo-Schritt. Das wird am Gerät erprobt (Konflikt mit Ein-Finger-Gesten, versehentliches Stempeln). Bewährt es sich nicht, entfällt es und nur Tippen bleibt.
+  - Jeder Tipp ist **ein** Undo-Schritt. **Versuch:** Ziehen stempelt in jede neu berührte Kachel, und der ganze Zug ist ein Undo-Schritt. Das wird am Gerät erprobt (Konflikt mit Ein-Finger-Gesten, versehentliches Stempeln). Bewährt es sich nicht, entfällt es und nur Tippen bleibt. **Gerätetest 2026-12-03:** bewährt, bleibt.
   - Die Maske der Zwischenablage gilt, damit Lasso-Formen nur ihre Pixel setzen. Gesperrte oder ausgeblendete Ebenen zeigen den bekannten Hinweis.
 
 ## 4. Kachel-Werkbank (Wrap, Nachbarn, Naht)

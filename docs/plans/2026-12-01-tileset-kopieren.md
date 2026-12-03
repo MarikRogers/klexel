@@ -164,3 +164,5 @@
 - [x] In der Spec Phase 3 als umgesetzt markieren. Offen halten: Gerätetest „Stempeln durch Ziehen" (Entscheidung behalten/entfernen) und langes Drücken unter iOS Safari (aus Phase 1–2).
 
 > Ergebnis 2026-12-01: Tests aller Pakete grün (Klexel 625, gesamt 1580), Typprüfung fehlerfrei. Durchgang im Browser (Desktop 1000×800) über die Oberfläche: 128×64, Raster 16 an, rote Kachel (0,0) und gelbe Kachel (1,0) → (0,0) per Tipp gewählt, dupliziert, nach (3,0) gezogen, abgesetzt → (1,0) kopiert, Stempeln an, Zug über Reihe 2 ergibt vier gelbe Kacheln → Esc → Undo entfernt den ganzen Zug, Redo stellt ihn wieder her → Neuladen: Inhalt und Raster unverändert. Offen: Gerätetest „Stempeln durch Ziehen" (behalten/entfernen über `STAMP_DRAG`) und langes Drücken unter iOS Safari.
+
+> Gerätetest 2026-12-03 (vom Nutzer gemeldet): Stempeln durch Ziehen bewährt sich und bleibt (`STAMP_DRAG = true`); langes Drücken auf den Kacheln-Button funktioniert unter iOS Safari.
