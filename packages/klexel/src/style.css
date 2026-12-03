@@ -237,6 +237,21 @@ dialog input[type=number] { width:5em; font-size:18px; }
 
 /* Kachel-Raster: Einstellungen */
 #tiles svg { display:block; }
+/* Kachelmenü und Wrap-Vorschau */
+#tileMenuDlg { width:min(88vw, 300px); padding:0; }
+#tileMenuDlg::backdrop, #wrapDlg::backdrop { background:rgba(0,0,0,.6); }
+#tileMenuDlg .tm { padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+#tileMenuDlg h2 { margin:0 0 4px; font-size:18px; }
+#tileMenuDlg button { min-height:44px; text-align:left; padding:0 14px; display:flex; flex-direction:column; justify-content:center; }
+#tileMenuDlg .tm-hint { font-size:11px; opacity:.75; }
+#tileMenuDlg .tm-cancel { align-self:flex-end; text-align:center; }
+#tileMenuDlg [hidden] { display:none !important; }
+#wrapDlg { width:min(92vw, 560px); padding:0; }
+#wrapDlg .wp { padding:14px 16px; max-height:calc(100dvh - 40px); overflow:auto; display:flex; flex-direction:column; gap:10px; }
+#wrapDlg h2 { margin:0; font-size:18px; }
+#wrapDlg .wp-view { display:flex; justify-content:center; }
+#wrapDlg canvas { display:block; border-radius:4px; }
+#wrapDlg .wp-close { align-self:flex-end; min-height:44px; padding:0 14px; }
 /* Mini-Blatt (Kachel wählen) */
 #tilePickDlg { width:min(92vw, 560px); padding:0; }
 #tilePickDlg::backdrop { background:rgba(0,0,0,.6); }

@@ -248,15 +248,15 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
 - Modify: `packages/klexel/src/style.css`
 
 **Steps:**
-- [ ] `tileMenu.ts`: Aktionsliste als modaler Dialog (wie die übrigen Dialoge) mit dem Titel `Kachel (tx, ty)` und den Einträgen:
+- [x] `tileMenu.ts`: Aktionsliste als modaler Dialog (wie die übrigen Dialoge) mit dem Titel `Kachel (tx, ty)` und den Einträgen:
   - **Werkbank öffnen**: nur, wenn `benchFits` für 3×3. Sonst ausgegraut, mit Hinweis „zu wenig Platz".
   - **Wrap-Vorschau**
   - **Naht rechts mit …**
   - **Naht unten mit …**
   - **Abbrechen**
-- [ ] Wrap-Vorschau (`wrapPreview.ts`): Dialog mit Canvas, zeigt die Kachel 3×3 (Gesamtbild, `fillBench` auf ein temporäres Dokument). Skaliert auf die größte ganze Zahl, die passt, mindestens 1. Nur ansehen, „Schließen".
-- [ ] „Naht … mit …": Mini-Blatt (ohne „Platz leeren"), dann `openBench(seamLayout(t, partner, dir))`. Die Werkbank-Leiste zeigt dabei kein Wrap/Nachbarn.
-- [ ] Einstiege:
+- [x] Wrap-Vorschau (`wrapPreview.ts`): Dialog mit Canvas, zeigt die Kachel 3×3 (Gesamtbild, `fillBench` auf ein temporäres Dokument). Skaliert auf die größte ganze Zahl, die passt, mindestens 1. Nur ansehen, „Schließen".
+- [x] „Naht … mit …": Mini-Blatt (ohne „Platz leeren"), dann `openBench(seamLayout(t, partner, dir))`. Die Werkbank-Leiste zeigt dabei kein Wrap/Nachbarn.
+- [x] Einstiege:
   - **Langes Drücken (500 ms)** im Auswahlwerkzeug mit Rechteckform bei Kachel-Raster:
     - Die Geste ist noch `pending` (unter der Tipp-Schwelle), auf einer Kachel innerhalb des Bildes.
     - Sie wählt die Kachel (wie ein Tipp, auch eine leere) und öffnet das Menü.
@@ -264,8 +264,37 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
     - Bewegung über die Schwelle oder ein zweiter Finger bricht den Timer ab.
   - **Rechtsklick** (`contextmenu`) auf der Zeichenfläche unter denselben Bedingungen.
   - **Button Kachel…** in der Auswahlleiste öffnet nun das Menü.
-- [ ] Gerät mit wenig Platz simulieren (Playwright-Fenster 360×640 mit 64er-Kacheln): „Werkbank öffnen" ausgegraut, Wrap-Vorschau und Naht-Werkbank gehen.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] Gerät mit wenig Platz simulieren (Playwright-Fenster 360×640 mit 64er-Kacheln): „Werkbank öffnen" ausgegraut, Wrap-Vorschau und Naht-Werkbank gehen.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: Tests grün (Klexel 684, gesamt 1639; 5 neue für `tileUnder` und `tileSelectRect`), Typprüfung fehlerfrei.
+>
+> Durchgang im Browser (Desktop 1000×800), 64×64, Raster 16, Punkte in (1,1) und (3,3):
+> - **Langes Drücken:**
+>   - 300 ms Halten bleibt ein Tipp (leere Kachel → Auswahl aufgehoben, kein Menü).
+>   - 700 ms Halten auf der leeren Kachel (2,0) wählt sie trotzdem (32,0,16×16) und öffnet „Kachel 2, 0". **Werkbank öffnen** ist frei.
+>   - Esc schließt das Menü, der Button **Kachel…** ist sichtbar.
+>   - Normaler Tipp und Rechteck-Aufziehen öffnen kein Menü.
+> - **Rechtsklick** auf (1,1) wählt die Kachel und öffnet das Menü.
+> - **Wrap-Vorschau** zeigt 480×480 (3×3, Skala 10) ohne Rasterlinien.
+> - **Button Kachel…** → **Naht rechts mit …**:
+>   - Das Mini-Blatt kommt ohne „Platz leeren"; Kachel (3,3) wählen.
+>   - Naht-Werkbank 32×16, Titel „Naht 1, 1 | 3, 3", ohne Wrap/Nachbarn/Plätze.
+>   - Linie über die Naht schreibt in (1,1) und (3,3), Undo nimmt sie zurück.
+>
+> Kleiner Bildschirm (360×640, Touch), 128×128 mit 64er-Kacheln:
+> - Touch über CDP: 300 ms kein Menü, 800 ms genau ein Menü (kein doppeltes Öffnen durch `contextmenu`).
+> - **Werkbank öffnen** ausgegraut mit „zu wenig Platz".
+> - **Naht unten mit …** öffnet die Naht-Werkbank 64×128 bei Zoom 1.
+>
+> Phase-3-Durchgang (`e2e3`) wiederholt: unverändert.
+>
+> Umsetzungsdetails:
+> - Die rechte Maustaste im Auswahlwerkzeug löst keinen Tipp und kein Aufziehen mehr aus; sie gehört dem Kontextmenü.
+> - `contextmenu` öffnet das Menü nur nach einer Maus-Eingabe. Bei Berührung übernimmt das lange Drücken, damit Android es nicht doppelt öffnet.
+> - Kachelmenü und Mini-Blatt beachten wie in Task 4 nur `close`-Ereignisse bei wirklich geschlossenem Dialog.
+>
+> Beobachtung für den Gerätetest: Bei 360×640 ist die Zeichenfläche im Hochformat nur etwa 128 px hoch. Die Naht-Werkbank passt gerade so; mit ☰ (Leisten einklappen) wird es bequemer.
 
 ### Task 6: Abschluss
 

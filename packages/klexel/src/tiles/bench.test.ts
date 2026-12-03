@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  wrapLayout, neighborLayout, seamLayout, benchSize, benchSource, sameSource, fillBench, benchFits, selectedTile, emptyRects, pickerTile, slotAt, pickerScale,
+  wrapLayout, neighborLayout, seamLayout, benchSize, benchSource, sameSource, fillBench, benchFits, selectedTile, emptyRects, pickerTile, slotAt, pickerScale, tileUnder, tileSelectRect,
   type BenchLayout,
 } from './bench';
 import { DEFAULT_TILE_GRID, type TileGrid } from './grid';
@@ -276,5 +276,35 @@ describe('slotAt', () => {
     expect(slotAt(l, g, 8, 0)).toBeNull();
     expect(slotAt(l, g, 0, 4)).toBeNull();
     expect(slotAt(l, g, -1, 0)).toBeNull();
+  });
+});
+
+describe('tileUnder', () => {
+  it('Kachel unter einem Bildpixel, auch mit Versatz', () => {
+    expect(tileUnder(grid(), 5, 6, 12, 8)).toEqual({ tx: 1, ty: 1 });
+    expect(tileUnder(grid({ ox: 2, oy: 1 }), 1, 0, 12, 8)).toEqual({ tx: -1, ty: -1 });
+  });
+  it('außerhalb des Bildes: null', () => {
+    expect(tileUnder(grid(), -1, 0, 12, 8)).toBeNull();
+    expect(tileUnder(grid(), 12, 0, 12, 8)).toBeNull();
+    expect(tileUnder(grid(), 0, 8, 12, 8)).toBeNull();
+  });
+});
+
+describe('tileSelectRect', () => {
+  it('einschließliches Rechteck der Kachel, auf das Bild beschnitten', () => {
+    expect(tileSelectRect(grid(), { tx: 1, ty: 0 }, 12, 8)).toEqual({ x0: 4, y0: 0, x1: 7, y1: 3 });
+    expect(tileSelectRect(grid(), { tx: 2, ty: 1 }, 10, 6)).toEqual({ x0: 8, y0: 4, x1: 9, y1: 5 });
+    expect(tileSelectRect(grid({ ox: 1, oy: 1 }), { tx: -1, ty: -1 }, 10, 6)).toEqual({ x0: 0, y0: 0, x1: 0, y1: 0 });
+  });
+  it('Kachel ganz außerhalb: null', () => {
+    expect(tileSelectRect(grid(), { tx: 3, ty: 0 }, 12, 8)).toBeNull();
+  });
+  it('passt zu selectedTile (Button „Kachel…“ erscheint nach dem Wählen)', () => {
+    const g = grid({ ox: 3, oy: 2 });
+    for (const t of [{ tx: -1, ty: -1 }, { tx: 0, ty: 0 }, { tx: 1, ty: 1 }]) {
+      const r = tileSelectRect(g, t, 10, 9)!;
+      expect(selectedTile(g, { x: r.x0, y: r.y0, w: r.x1 - r.x0 + 1, h: r.y1 - r.y0 + 1 }, 10, 9)).toEqual(t);
+    }
   });
 });

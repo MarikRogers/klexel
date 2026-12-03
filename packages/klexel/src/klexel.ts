@@ -42,11 +42,16 @@ import type { AreaHost, AreaHandle } from '@suite/shared';
 import { isPaintTool, type PaintTool } from './tools/paintTools';
 import { snapMove, snapRect, snapResize } from './tiles/snap';
 import { tileTapAction, stampOrigin, tileKey, tilesAlong } from './tiles/tileOps';
-import { wrapLayout, neighborLayout, benchSize, benchFits, selectedTile, emptyRects, slotAt, type BenchLayout, type TileRef } from './tiles/bench';
+import {
+  wrapLayout, neighborLayout, seamLayout, benchSize, benchFits, selectedTile, emptyRects, slotAt, tileUnder, tileSelectRect,
+  type BenchLayout, type TileRef,
+} from './tiles/bench';
 import { BenchHistory } from './tiles/benchHistory';
 import type { TileGrid } from './tiles/grid';
 import { createBenchBar, type BenchMode } from './ui/benchBar';
 import { createTilePickerDialog } from './ui/tilePickerDialog';
+import { createTileMenu } from './ui/tileMenu';
+import { createWrapPreview } from './ui/wrapPreview';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -310,13 +315,57 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     return benchFits(layout, sheet.tileGrid, r.width, r.height, minZoom);
   }
 
-  /** Vorläufiger Einstieg (Task 3): Button „Kachel…“ öffnet die Wrap-Werkbank */
+  /** Button „Kachel…“ in der Auswahlleiste: Kachelmenü für die gewählte Kachel */
   function openTileFromSelection(): void {
     const t = selectionTile();
+    if (t) void openTileMenu(t);
+  }
+
+  /** Kachel wählen wie ein Tipp, aber auch eine leere Kachel (Einstieg Kachelmenü) */
+  function selectTileRef(t: TileRef): void {
+    session.commit();
+    const r = tileSelectRect(sheet.tileGrid, t, sheet.width, sheet.height);
+    if (r) session.select(Selection.rect(sheet.width, sheet.height, r.x0, r.y0, r.x1, r.y1), 'replace');
+    scheduleSave(); refresh();
+  }
+
+  const tileMenu = createTileMenu();
+  const wrapPreview = createWrapPreview();
+
+  /** Kachelmenü: Werkbank (nur wenn 3×3 bei Zoom 2 passt), Wrap-Vorschau, Naht rechts/unten mit einer Kachel aus dem Mini-Blatt */
+  async function openTileMenu(t: TileRef): Promise<void> {
+    if (bench || tileMenu.isOpen || !sheet.tileGrid.on) return;
+    const s = sheet;
+    const choice = await tileMenu.open({ title: `Kachel ${t.tx}, ${t.ty}`, benchFits: stageFits(wrapLayout(t), 2) });
+    // Inzwischen anderes Blatt, Werkbank offen oder Raster aus: nichts tun
+    const stale = () => sheet !== s || bench !== null || !sheet.tileGrid.on;
+    if (!choice || stale()) return;
+    if (choice === 'bench') { openBench(wrapLayout(t), 'wrap', t, null); return; }
+    if (choice === 'wrap') { wrapPreview.open(sheet, sheet.tileGrid, t); return; }
+    const dir = choice === 'seamRight' ? 'right' : 'down';
+    const partner = await tilePicker.open({
+      doc: sheet, grid: sheet.tileGrid, allowClear: false, mark: null,
+      title: dir === 'right' ? 'Naht rechts: Kachel wählen' : 'Naht unten: Kachel wählen',
+    });
+    if (!partner || partner === 'clear' || stale()) return;
+    openBench(seamLayout(t, partner, dir), 'seam', t, partner);
+  }
+
+  // Langes Drücken mit der Rechteck-Auswahl bei Kachel-Raster: Kachel wählen und Kachelmenü öffnen
+  const LONG_PRESS_MS = 500;
+  let longPressTimer = 0;
+  function clearLongPress(): void { window.clearTimeout(longPressTimer); longPressTimer = 0; }
+  function startLongPress(x: number, y: number): void {
+    clearLongPress();
+    const t = tileUnder(sheet.tileGrid, x, y, sheet.width, sheet.height);
     if (!t) return;
-    const layout = wrapLayout(t);
-    if (!stageFits(layout, 2)) { showToast('Zu wenig Platz für die Werkbank'); return; }
-    openBench(layout, 'wrap', t, null);
+    longPressTimer = window.setTimeout(() => {
+      longPressTimer = 0;
+      if (selGesture?.kind !== 'pending') return; // schon Verschieben/Aufziehen geworden
+      selGesture = null; view.selectionPreview = null; // das Loslassen tut danach nichts mehr
+      selectTileRef(t);
+      void openTileMenu(t);
+    }, LONG_PRESS_MS);
   }
 
   function openBench(layout: BenchLayout, mode: BenchMode, tile: TileRef, partner: TileRef | null): void {
@@ -467,6 +516,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     | null = null;
 
   function cancelSelGesture(): void {
+    clearLongPress();
     const g = selGesture;
     if (g?.kind === 'scale' && g.base) {
       // War die Auswahl vorher nicht angehoben, wird auch das Anheben zurückgenommen
@@ -514,6 +564,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const hit = hs ? hitHandle(hs, sx, sy) : null;
     if (hit) { beginScaleGesture(hit, sx, sy); return; }
     selGesture = { kind: 'pending', sx, sy, x, y, inside: selMode === 'replace' && session.hitTest(x, y) };
+    if (selShape === 'rect' && sheet.tileGrid.on) startLongPress(x, y);
     if (selShape === 'lasso' && !selGesture.inside) selGesture.path = [[x, y]];
   }
 
@@ -538,6 +589,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (g.kind === 'pending') {
       if (g.path) appendPathPoint(g.path, x, y); // Lasso sammelt ab Pointerdown, zeigt aber erst über der Schwelle
       if (!exceedsTapThreshold(g.sx, g.sy, sx, sy)) return;
+      clearLongPress();
       const k = classifyGesture(selShape, selMode, g.inside, true);
       if (k === 'move') {
         const box = selectionBox();
@@ -580,6 +632,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   }
 
   function selectionUp(): void {
+    clearLongPress();
     const g = selGesture; selGesture = null; view.selectionPreview = null;
     if (!g || g.kind === 'scale') return;
     if (g.kind === 'pending') {
@@ -648,6 +701,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     return false;
   }
 
+  let lastPointerType = '';
   // Mittlere Maustaste: Zeichenfläche ziehen (unabhängig vom Werkzeug; zeichnet nie)
   let midPan: { id: number; x: number; y: number } | null = null;
   canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); // kein Autoscroll
@@ -661,6 +715,9 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       }
       return;
     }
+    lastPointerType = e.pointerType;
+    // Rechte Maustaste im Auswahlwerkzeug: gehört dem Kontextmenü (kein Tipp, kein Aufziehen)
+    if (e.pointerType === 'mouse' && e.button === 2 && tool === 'select') return;
     canvas.setPointerCapture(e.pointerId);
     const [cx, cy] = local(e);
     pointers.set(e.pointerId, { x: cx, y: cy });
@@ -751,7 +808,17 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     e.preventDefault();
     view.zoomAt(e.offsetX, e.offsetY, view.zoom + (e.deltaY < 0 ? 1 : -1)); refresh();
   }, { passive: false });
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // Rechtsklick (Maus) auf eine Kachel: wie langes Drücken. Bei Berührung übernimmt das lange Drücken (kein Doppeltes Öffnen).
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (lastPointerType !== 'mouse' || tool !== 'select' || stamping || bench || selShape !== 'rect' || !sheet.tileGrid.on) return;
+    const r = canvas.getBoundingClientRect();
+    const [x, y] = view.toDoc(e.clientX - r.left, e.clientY - r.top);
+    const t = tileUnder(sheet.tileGrid, x, y, sheet.width, sheet.height);
+    if (!t) return;
+    selectTileRef(t);
+    void openTileMenu(t);
+  });
 
   function selectTool(next: ToolName): void {
     if (next !== 'select') setStamping(false);

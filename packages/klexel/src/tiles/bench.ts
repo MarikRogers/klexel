@@ -146,3 +146,18 @@ export function slotAt(layout: BenchLayout, grid: TileGrid, bx: number, by: numb
   if (bx < 0 || by < 0 || c >= layout.cols || r >= layout.rows) return null;
   return r * layout.cols + c;
 }
+
+/** Kachel unter einem Bildpixel; null außerhalb des Bildes. */
+export function tileUnder(grid: TileGrid, x: number, y: number, width: number, height: number): TileRef | null {
+  if (x < 0 || y < 0 || x >= width || y >= height) return null;
+  const { col, row } = tileAt(grid, x, y);
+  return { tx: col, ty: row };
+}
+
+/** Auswahlrechteck (einschließlich) einer Kachel, auf das Bild beschnitten; null, wenn sie ganz außerhalb liegt. */
+export function tileSelectRect(
+  grid: TileGrid, t: TileRef, width: number, height: number,
+): { x0: number; y0: number; x1: number; y1: number } | null {
+  const r = clipToImage(tileRect(grid, t.tx, t.ty), width, height);
+  return r ? { x0: r.x, y0: r.y, x1: r.x + r.w - 1, y1: r.y + r.h - 1 } : null;
+}
