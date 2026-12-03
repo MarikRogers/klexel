@@ -153,20 +153,35 @@
 - Modify: `packages/klexel/src/style.css`
 
 **Steps:**
-- [ ] **Dialog:**
+- [x] **Dialog:**
   - Modus-Umschalter, Felder je Modus, Kontrollkästchen **Als Tileset** mit Vorgaben 8/16/32
   - Anzeige der Gesamtgröße, rote Markierung bei ungültigen Werten
   - Button **Anlegen** bzw. **Ändern** (gesperrt bei ungültig)
-- [ ] **Neues Projekt:**
+- [x] **Neues Projekt:**
   - Ohne Tileset wie bisher `host.requestNewProject({ width, height })`.
   - Mit Tileset: `encodeKlexel` eines neuen Dokuments (Raster an, Kachelgröße) mit aktueller Palette und Farbe, übergeben als `content`.
-- [ ] **Leinwand ändern:** `resizeCanvas`. Beim Verkleinern zeigt der Dialog „Inhalt rechts/unten wird abgeschnitten" an.
-- [ ] Prüfen im Browser:
+- [x] **Leinwand ändern:** `resizeCanvas`. Beim Verkleinern zeigt der Dialog „Inhalt rechts/unten wird abgeschnitten" an.
+- [x] Prüfen im Browser:
   - 64×64 mit Inhalt am Rand → Leinwand 48×40 → abgeschnitten, Undo → wieder 64×64 mit allem, Redo.
   - Leinwand 96×80 → erweitert, Inhalt an derselben Stelle.
   - Tileset 16×16 × 8×4 als neues Projekt → 128×64, Raster an, altes Projekt unverändert.
   - Neuladen.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: Klexel 720 Tests (gesamt 1675), Typprüfung fehlerfrei. Neu: `newImageHint()` in `resize.ts` (Hinweiszeile, 5 Tests).
+>
+> Verhalten des Dialogs:
+> - Öffnet immer im Modus **Neues Projekt** mit den zuletzt dort eingegebenen Werten (Start 32 × 32, Tileset 16 × 16 × 4 × 4). **Leinwand ändern** startet bei der jetzigen Größe bzw. `resizeDefaults`.
+> - Zahlenfelder sind Textfelder mit Zifferntastatur, damit auch „3.5" als ungültig rot markiert werden kann. Bei zu großem Tileset werden Spalten bzw. Zeilen rot.
+> - **Gleiche Größe** ohne Tileset sperrt „Ändern"; mit Tileset wird nur das Raster gesetzt.
+> - Enter im Feld löst den Button aus, nicht „Abbrechen"; gesperrt passiert nichts.
+> - „Neu" tut während der Werkbank nichts (der Button ist dort ohnehin gesperrt).
+>
+> Im Browser geprüft (Playwright), alle Punkte aus der Liste oben:
+> - 64×64 mit Pixeln bei (2,2), (47,39), (50,20), (60,60) → 48×40: (50,20) und (60,60) weg; Undo → alles da; Redo.
+> - 96×80 per Enter: Inhalt an derselben Stelle. Tileset bei gleicher Größe: nur Raster 16×16 an.
+> - Tileset 16×16 × 8×4 als neues Projekt → 128×64, Raster an, 16 Farben; im Speicher bleibt das alte Projekt 96×80 erhalten.
+> - Neuladen: 128×64 mit Raster. Abbrechen ändert nichts. Hochformat 360×640: Dialog 322 px breit, kein waagrechtes Scrollen. Keine Seitenfehler.
 
 ### Task 5: Abschluss
 

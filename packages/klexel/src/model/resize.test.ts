@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resizeCel, tilesetSize, newImageFromInputs, resizeDefaults } from './resize';
+import { resizeCel, tilesetSize, newImageFromInputs, resizeDefaults, newImageHint } from './resize';
 import { DEFAULT_TILE_GRID, type TileGrid } from '../tiles/grid';
 
 /** Cel w×h, Pixel (x,y) = Wert y*100 + x + 1 (nie 0) */
@@ -94,5 +94,28 @@ describe('resizeDefaults', () => {
   });
   it('Kachel größer als das Bild: Anzahl 1', () => {
     expect(resizeDefaults(10, 10, grid({ on: true, w: 32, h: 32 }))).toMatchObject({ cols: 1, rows: 1 });
+  });
+});
+
+describe('newImageHint', () => {
+  const cur = { width: 64, height: 64 };
+  it('ungültig: gesperrt, Warnung', () => {
+    expect(newImageHint(null, false, cur)).toMatchObject({ ok: false, warn: true });
+  });
+  it('neues Projekt: Größe bzw. Gesamtgröße', () => {
+    expect(newImageHint({ width: 32, height: 24 }, false, cur)).toEqual({ text: '32 × 24', ok: true, warn: false });
+    expect(newImageHint({ width: 128, height: 64, tile: { w: 16, h: 16 } }, false, cur).text).toBe('Gesamt 128 × 64');
+  });
+  it('Leinwand ändern: Abschneiden rechts, unten, beides', () => {
+    expect(newImageHint({ width: 48, height: 64 }, true, cur)).toMatchObject({ ok: true, warn: true, text: '48 × 64 – Inhalt rechts wird abgeschnitten' });
+    expect(newImageHint({ width: 96, height: 40 }, true, cur).text).toContain('Inhalt unten wird');
+    expect(newImageHint({ width: 48, height: 40 }, true, cur).text).toContain('rechts und unten');
+  });
+  it('Leinwand ändern: vergrößern ohne Warnung', () => {
+    expect(newImageHint({ width: 96, height: 80 }, true, cur)).toEqual({ text: '96 × 80', ok: true, warn: false });
+  });
+  it('gleiche Größe: ohne Tileset gesperrt, mit Tileset erlaubt (setzt das Raster)', () => {
+    expect(newImageHint({ width: 64, height: 64 }, true, cur).ok).toBe(false);
+    expect(newImageHint({ width: 64, height: 64, tile: { w: 16, h: 16 } }, true, cur).ok).toBe(true);
   });
 });

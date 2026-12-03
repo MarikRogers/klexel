@@ -20,6 +20,7 @@ import { createFramesPanel } from './ui/framesPanel';
 import { createSelectionBar } from './ui/selectionBar';
 import { shortcutFor, selectionShortcutFor, isTypingTarget } from './ui/shortcuts';
 import { createAboutDialog } from './ui/aboutDialog';
+import { createNewImageDialog } from './ui/newImageDialog';
 import { createTileGridDialog } from './ui/tileGridDialog';
 import { createPhotoDialog } from './ui/photoDialog';
 import { createConsoleImportDialog } from './ui/consoleImportDialog';
@@ -114,12 +115,6 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       </div>
       <div class="swatches" id="swatches"></div>
     </div>
-    <dialog id="newDlg"><form method="dialog">
-      <label>Breite <input id="nw" type="number" min="1" max="128" value="32" /></label>
-      <label>Höhe <input id="nh" type="number" min="1" max="128" value="32" /></label>
-      <label><input id="nkeep" type="checkbox" /> Inhalt behalten (Leinwand ändern)</label>
-      <div class="row"><button value="cancel">Abbrechen</button><button value="ok">Anlegen</button></div>
-    </form></dialog>
     <input id="file" type="file" accept="image/png" hidden />
     <input id="photoFile" type="file" accept="image/*" hidden />
     <input id="consoleFile" type="file" accept=".p8,.gfx" hidden />`;
@@ -959,7 +954,19 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (!palette.includes(color)) palette = [color, ...palette.slice(0, 15)];
     renderSwatches(); scheduleSave();
   };
-  $('new').onclick = () => { settleSelection(); $<HTMLDialogElement>('newDlg').showModal(); };
+  const newImageDlg = createNewImageDialog({
+    getSize: () => ({ width: sheet.width, height: sheet.height }),
+    getGrid: () => sheet.tileGrid,
+    createNew: img => {
+      if (!img.tile) { host.requestNewProject({ width: img.width, height: img.height }); return; }
+      // Tileset: fertiger Inhalt mit Raster an; Palette und Farbe wie bisher aus dem offenen Projekt
+      const d = new PixelDocument(img.width, img.height);
+      d.tileGrid = { ...sheet.tileGrid, on: true, w: img.tile.w, h: img.tile.h, ox: 0, oy: 0 };
+      host.requestNewProject({ width: img.width, height: img.height }, encodeKlexel(d, palette, color));
+    },
+    resize: img => { resizeCanvas(img.width, img.height, img.tile); },
+  });
+  $('new').onclick = () => { if (bench) return; settleSelection(); newImageDlg.open(); };
 
   // "Über Klexel": Antippen der Marke oben links
   const about = createAboutDialog();
@@ -967,15 +974,6 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   $('brand').addEventListener('click', openAbout);
   $('brand').addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAbout(); }
-  });
-  $<HTMLDialogElement>('newDlg').addEventListener('close', function (this: HTMLDialogElement) {
-    if (this.returnValue !== 'ok') return;
-    const w = Math.round(+$<HTMLInputElement>('nw').value), h = Math.round(+$<HTMLInputElement>('nh').value);
-    // Neu legt ein neues Projekt an (die Hülle entscheidet, wie); die Größe wird wie bisher geprüft
-    try { new PixelDocument(w, h); } catch { alert('Größe muss zwischen 1 und 128 liegen.'); return; }
-    // Vorläufig (Task 4 ersetzt den Dialog): Inhalt behalten ändert die Leinwand des offenen Projekts
-    if ($<HTMLInputElement>('nkeep').checked) { resizeCanvas(w, h); return; }
-    host.requestNewProject({ width: w, height: h });
   });
   $('export').onclick = async () => {
     settleSelection();

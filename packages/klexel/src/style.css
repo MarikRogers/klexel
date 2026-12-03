@@ -283,6 +283,34 @@ dialog input[type=number] { width:5em; font-size:18px; }
   #tileDlg .tg-group button, #tileDlg .tg-grid input, #tileDlg .tg-close { min-height:40px; }
 }
 
+/* Dialog „Neu": neues Projekt oder Leinwand ändern, optional als Tileset */
+#newDlg { width:min(92vw, 380px); padding:0; }
+#newDlg::backdrop { background:rgba(0,0,0,.6); }
+#newDlg .ni { padding:14px 16px; max-height:calc(100dvh - 40px); overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+#newDlg h2 { margin:0; font-size:20px; }
+#newDlg label { margin:0; }
+#newDlg [hidden] { display:none !important; }
+#newDlg .ni-group { display:flex; gap:6px; }
+#newDlg .ni-group button { flex:1 1 0; min-height:44px; font-size:15px; padding:0 4px; }
+#newDlg .ni-check { display:flex; align-items:center; gap:8px; min-height:44px; }
+#newDlg .ni-check input { width:22px; height:22px; }
+#newDlg .ni-tiles { display:flex; flex-direction:column; gap:10px; }
+#newDlg .ni-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+#newDlg .ni-grid label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
+#newDlg .ni-grid input { width:100%; min-height:44px; box-sizing:border-box; font-size:18px; }
+#newDlg input { user-select:text; -webkit-user-select:text; }
+#newDlg input.invalid { outline:2px solid #ff5a5a; }
+#newDlg .ni-note { margin:0; font-size:13px; opacity:.8; }
+#newDlg .ni-hint { margin:0; min-height:1.3em; font-size:15px; }
+#newDlg .ni-hint.warn { color:#ffb35a; }
+#newDlg .row { justify-content:flex-end; }
+#newDlg .row button { min-height:44px; padding:0 16px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #newDlg { width:min(92vw, 560px); }
+  #newDlg .ni-tiles .ni-grid { grid-template-columns:repeat(4, 1fr); }
+  #newDlg .ni-group button, #newDlg .ni-grid input, #newDlg .row button { min-height:40px; }
+}
+
 /* Pinselgröße für Stift und Radierer */
 .brush { display:flex; align-items:center; gap:6px; }
 .brush[hidden] { display:none; }

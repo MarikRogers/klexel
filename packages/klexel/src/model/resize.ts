@@ -54,3 +54,25 @@ export function resizeDefaults(width: number, height: number, grid: TileGrid): {
   const tw = grid.w, th = grid.h;
   return { tileset: grid.on, w: width, h: height, tw, th, cols: countFor(width, tw), rows: countFor(height, th) };
 }
+
+/**
+ * Hinweiszeile unter den Feldern des Dialogs „Neu“. `resize` = Leinwand des offenen Projekts ändern (`cur` = jetzige Größe).
+ * `ok` = der Button darf gedrückt werden.
+ */
+export function newImageHint(img: NewImage | null, resize: boolean, cur: { width: number; height: number }): { text: string; ok: boolean; warn: boolean } {
+  if (!img) return { text: `Nur ganze Zahlen; Gesamtgröße höchstens ${MAX_SIZE} × ${MAX_SIZE}`, ok: false, warn: true };
+  const size = `${img.width} × ${img.height}`;
+  const total = img.tile ? `Gesamt ${size}` : size;
+  if (!resize) return { text: total, ok: true, warn: false };
+  const right = img.width < cur.width, down = img.height < cur.height;
+  if (right || down) {
+    const where = right && down ? 'rechts und unten' : right ? 'rechts' : 'unten';
+    return { text: `${total} – Inhalt ${where} wird abgeschnitten`, ok: true, warn: true };
+  }
+  if (img.width === cur.width && img.height === cur.height) {
+    // Gleiche Größe: nur mit Tileset sinnvoll (setzt das Raster)
+    return img.tile ? { text: `${total} – gleiche Größe, nur das Kachel-Raster wird gesetzt`, ok: true, warn: false }
+      : { text: `${size} – gleiche Größe, keine Änderung`, ok: false, warn: false };
+  }
+  return { text: total, ok: true, warn: false };
+}
