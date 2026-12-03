@@ -198,5 +198,29 @@
 
 ### Task 5: Abschluss
 
-- [ ] Alle Tests und Typprüfung; Durchgang im Browser mit Touch-Emulation im Hoch- und Querformat (Leiste, Menü).
-- [ ] Spec: Phase 5 als umgesetzt vermerken, Abweichungen notieren. Plan: Ergebnis notieren.
+- [x] Alle Tests und Typprüfung; Durchgang im Browser mit Touch-Emulation im Hoch- und Querformat (Leiste, Menü).
+- [x] Spec: Phase 5 als umgesetzt vermerken, Abweichungen notieren. Plan: Ergebnis notieren.
+
+> Ergebnis 2026-12-03: alle Tests grün (Klexel 746, gesamt 1701), Typprüfung fehlerfrei.
+>
+> Schlussprüfung im Browser (Playwright) auf dem finalen Stand:
+> - **Maus, 1000×800:** der ganze Ablauf aus Task 3 (Vorschau, Sperren, alle Muster, Würfeln, Seiten, Abbrechen, Esc, Übernehmen, Undo/Redo, gesperrte Ebene, Naht unten).
+> - **Touch, Hochformat 360×640 und Querformat 640×360:** Ablauf aus Task 4 (langes Drücken → Menü → Übergang rechts mit … → Übernehmen → Undo).
+> - **Speichern:** Neuladen während der Vorschau, d. h. Speichern beim `pagehide` → das Blatt ist danach unverändert, die Werkbank zu. Nach Übernehmen und Neuladen ist der Übergang gespeichert.
+> - Keine Seitenfehler.
+>
+> Nicht im Browser nachgestellt: Projektwechsel während der Vorschau. Er ist abgesichert, weil die Vorschau nur im Werkbank-Dokument steht und `attach` die Werkbank verwirft.
+>
+> Offen (nur auf echten Geräten prüfbar):
+> - ob das Loslassen nach langem Drücken dort ebenfalls einen Klick sendet (jetzt abgefangen)
+> - Bedienbarkeit der zweizeiligen Leiste auf kleinen Handys
+
+## Ergebnis
+
+Alle fünf Tasks umgesetzt am 2026-12-03. Commits:
+- c1679ea Task 1
+- d11e745 Task 2
+- 27b66e6 und 073ea29 Task 3
+- 85b740c Fix Kachelmenü
+- 04bd55a Task 4
+- Abschluss-Commit

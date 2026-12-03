@@ -1,6 +1,6 @@
 # Tileset-Modus – Design (Entwurf)
 
-Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–4 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`, `../plans/2026-12-03-tileset-werkbank.md`); Gerätetest Phase 1–3 am 2026-12-03 bestanden (Stempeln durch Ziehen bleibt, langes Drücken auf den Kacheln-Button unter iOS Safari geht); eingeschoben vor Phase 5 und umgesetzt 2026-12-03: Leinwandgröße ändern und Tileset anlegen im Dialog „Neu“ (`../plans/2026-12-03-leinwand-tileset-anlegen.md`); offen: Gerätetest Phase 4 und des Dialogs „Neu“; Phase 5 geplant (`../plans/2026-12-03-tileset-mischen.md`) · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
+Stand: 2026-12-01 · Status: **abgestimmt; Phase 1–5 umgesetzt** (Pläne `../plans/2026-12-01-tileset-raster-einrasten.md`, `../plans/2026-12-01-tileset-kopieren.md`, `../plans/2026-12-03-tileset-werkbank.md`); Gerätetest Phase 1–3 am 2026-12-03 bestanden (Stempeln durch Ziehen bleibt, langes Drücken auf den Kacheln-Button unter iOS Safari geht); eingeschoben vor Phase 5 und umgesetzt 2026-12-03: Leinwandgröße ändern und Tileset anlegen im Dialog „Neu“ (`../plans/2026-12-03-leinwand-tileset-anlegen.md`); Phase 5 umgesetzt 2026-12-03 (`../plans/2026-12-03-tileset-mischen.md`); offen: Gerätetest Phase 4 und 5 und des Dialogs „Neu“ · Projekt: Klexel (`packages/klexel`) · baut auf `2026-10-16-auswahl-design.md` und `2026-10-18-auswahl-skalieren-design.md` auf · greift die Ideen „Kachelvorschau für nahtlose Texturen" (`../ideen/2026-10-18-mobil-zeichenhilfen.md`) und „8×8-Raster" (`../ideen/2026-10-18-werkbank.md`) auf
 
 ## Ziel
 
@@ -107,6 +107,14 @@ Ein Werkzeug in der Werkbank: Man tippt eine **Naht** zwischen zwei belegten Pl�
 - Reine Funktion (testbar): `blendSeam(a, b, w, h, axis, width, pattern, seed): { a: Uint32Array; b: Uint32Array }`.
 
 **Entschieden 2026-12-03 (vom Nutzer):** Einstieg über den Button **Übergang** in der Naht-Werkbank und über **„Übergang rechts/unten mit …“** im Kachelmenü; kein Antippen einzelner Nähte in der 3×3-Ansicht. Die **Seiten** sind wählbar: A, B oder beide (Vorgabe beide). Bedienung über eine **Leiste über der Fläche** mit Vorschau direkt in der Werkbank. Ein Pixel, das B nimmt, bekommt B an derselben Kachelkoordinate. Plan: `../plans/2026-12-03-tileset-mischen.md`.
+
+**Umgesetzt 2026-12-03.** Abweichungen von diesem Abschnitt:
+- **Muster-Koordinate:** quer zur Naht zählt der **Abstand zur Naht** innerhalb der Kachel, nicht die Position im Band. So mischen bei Bayer beide Seiten gleich stark; vorher mischte 2×2 bei Breite 2 nur auf der B-Seite.
+- **Bayer** ist je Spalte nicht exakt: Der Anteil weicht um bis zu 5/16 von der Wahrscheinlichkeit ab, weil jede Spalte nur 4 der 16 Schwellen sieht. Das klassische Muster bleibt.
+- **Vorschau:** Sie steht nur im Werkbank-Dokument, nie im Blatt. Speichern sieht sie also nicht.
+- **Während der Vorschau** malt ein Finger nicht, Undo/Redo sind gesperrt, Zoom geht. Werkzeugwechsel ist erlaubt (harmlos).
+- **Naht mit derselben Kachel:** Hinweis statt Übergang (er würde nichts ändern).
+- **Fehler aus Phase 4 behoben:** Der nachgereichte Klick nach langem Drücken löste einen Eintrag des Kachelmenüs aus.
 
 ## Tests (Vitest, Node)
 
