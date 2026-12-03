@@ -104,17 +104,31 @@
 - Test: `packages/klexel/src/tiles/blendBench.test.ts`
 
 **Steps:**
-- [ ] Tests zuerst, dann umsetzen:
+- [x] Tests zuerst, dann umsetzen:
   - `seamTiles(layout, grid, bench)`: Liest A und B aus der aktiven Ebene im aktuellen Frame des Werkbank-Dokuments, mit Achse. Nur für eine Naht-Belegung, sonst `null`.
   - `previewBlend(layout, grid, bench, result)`: schreibt das Ergebnis direkt in das Werkbank-Cel und ruft `touch`. Kein History-Zugriff.
   - `applyBlend(layout, grid, bench, benchHistory, result): boolean`: `begin`, dann `set` für jedes Pixel, das sich gegenüber dem **Blatt-Wert** unterscheidet, dann `commit`. Die Funktion liefert `false`, wenn nichts geändert wurde (kein Undo-Schritt).
-- [ ] Tests (mit echtem `History` + `BenchHistory`):
+- [x] Tests (mit echtem `History` + `BenchHistory`):
   - Vorschau: Blatt und `canUndo` bleiben unverändert. `refill` stellt die Werkbank wieder her.
   - Übernehmen: Beide Quellen im Blatt ändern sich, auch wenn sie nicht nebeneinanderliegen. Es ist ein Undo-Schritt, Undo stellt beides wieder her.
   - Nur B: Die Quelle A im Blatt bleibt bitgleich.
   - Angeschnittene Randkachel: Pixel außerhalb des Bildes landen nicht im Blatt, nichts wirft.
   - Nichts geändert (A und B gleich gefärbt) → `false`, kein Schritt.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: 9 Tests in `blendBench.test.ts`, alle grün (Klexel 745, gesamt 1700), Typprüfung fehlerfrei.
+>
+> Mutationsprüfung von Hand: vier Mutationen, jede macht mindestens einen Test rot:
+> - zwei Undo-Schritte statt einem
+> - A und B vertauscht
+> - Achse `down` falsch erkannt
+> - Vorschau ohne Verwerfen des Composite-Caches: Sie überlebte zuerst, weil die Tests nur die Ebene lasen. Ein Test für das angezeigte Gesamtbild ist ergänzt.
+>
+> Abweichungen und Befunde:
+> - `applyBlend` braucht das Blatt als Parameter, für die Prüfung „Pixel hat eine Quelle“. Diese Prüfung ist streng genommen doppelt: `BenchHistory.commit` füllt die Werkbank ohnehin neu, Pixel ohne Quelle verschwinden also auch ohne sie. Sie bleibt, damit während des Schritts nichts Unnötiges in der Werkbank landet.
+> - Ob sich etwas ändert, entscheidet die History des Blatts: `set` mit gleichem Wert zählt nicht, ein Übernehmen ohne Änderung ergibt also keinen Schritt.
+> - **Naht mit sich selbst** (A = B): Jedes Ergebnis-Pixel ist `A[i]` oder `B[i]`, also gleich der Eingabe. Der Übergang bewirkt dort nichts. Das zeigt die UI in Task 3 als Hinweis an.
+> - **Befund zu Bayer 2×2 bei kleiner Breite:** Bei Breite 2 nimmt die A-Seite kein einziges B-Pixel, die Mischung liegt ganz in B. Grund: Die Wahrscheinlichkeiten der A-Spalten (0,125 und 0,375) treffen die Schwellen 0,125/0,875 bzw. 0,625/0,375 nie strikt darüber. Rechnerisch korrekt, aber in der Werkbank-Prüfung (Task 3) anschauen; die Tests prüfen gegen das tatsächliche Ergebnis von `blendSeam`.
 
 ### Task 3: Übergangs-Leiste und Zustand in der App
 
