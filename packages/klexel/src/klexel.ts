@@ -117,6 +117,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     <dialog id="newDlg"><form method="dialog">
       <label>Breite <input id="nw" type="number" min="1" max="128" value="32" /></label>
       <label>Höhe <input id="nh" type="number" min="1" max="128" value="32" /></label>
+      <label><input id="nkeep" type="checkbox" /> Inhalt behalten (Leinwand ändern)</label>
       <div class="row"><button value="cancel">Abbrechen</button><button value="ok">Anlegen</button></div>
     </form></dialog>
     <input id="file" type="file" accept="image/png" hidden />
@@ -432,6 +433,37 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     slots[i] = pick === 'clear' ? null : pick;
     b.hist.setLayout({ ...layout, slots });
     refresh();
+  }
+
+  /**
+   * Nach einem Größenwechsel des Blatts (Leinwand ändern, Undo/Redo darüber): Auswahl und Gesten haben die alte
+   * Größe und werden verworfen, der Präzisionscursor ins Bild begrenzt, die Ansicht neu eingepasst.
+   */
+  function afterSizeChange(): void {
+    cancelSelGesture();
+    session.deselect(); // keine schwebende Auswahl: vor resize abgesetzt bzw. vor Undo/Redo abgebrochen
+    shapeStart = shapeEnd = null;
+    const [cx, cy] = precision.cursor;
+    precision.reset([Math.min(cx, doc.width - 1), Math.min(cy, doc.height - 1)]);
+    panel.invalidate(); framesPanel.invalidate();
+    view.fit();
+  }
+
+  /**
+   * Leinwand des offenen Projekts ändern, Inhalt behalten (Anker oben links; ein Undo-Schritt).
+   * Mit `tile` wird außerdem das Kachel-Raster auf diese Kachelgröße gesetzt (Versatz 0, an; kein Undo-Schritt).
+   * 'locked' in der Werkbank, 'budget' bei zu wenig Speicher (Hinweis, nichts geändert).
+   */
+  function resizeCanvas(w: number, h: number, tile?: { w: number; h: number }): 'resized' | 'unchanged' | 'budget' | 'locked' {
+    if (bench) return 'locked';
+    settleSelection(); setStamping(false); cancelSelGesture();
+    precision.cancel(); endStroke(false); cancelShape(); history.commitProps();
+    const same = w === sheet.width && h === sheet.height;
+    if (!same && !history.resize(w, h)) { showToast('Zu wenig Speicher für diese Größe'); return 'budget'; }
+    if (tile) sheet.tileGrid = { ...sheet.tileGrid, on: true, w: tile.w, h: tile.h, ox: 0, oy: 0 };
+    if (!same) afterSizeChange();
+    refresh(); scheduleSave();
+    return same ? 'unchanged' : 'resized';
   }
 
   function attach(newDoc: PixelDocument): void {
@@ -865,8 +897,16 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   };
   $('undo').onclick = () => {
     if (undoAction(session) === 'cancel') { session.cancel(); refresh(); scheduleSave(); return; }
-    precision.cancel(); endStroke(false); cancelShape(); history.commitProps(); history.undo(); panel.invalidate(); framesPanel.invalidate(); refresh(); scheduleSave(); };
-  $('redo').onclick = () => { precision.cancel(); endStroke(false); cancelShape(); history.commitProps(); history.redo(); panel.invalidate(); framesPanel.invalidate(); refresh(); scheduleSave(); };
+    precision.cancel(); endStroke(false); cancelShape(); history.commitProps();
+    undoRedo(() => history.undo()); };
+  $('redo').onclick = () => { precision.cancel(); endStroke(false); cancelShape(); history.commitProps(); undoRedo(() => history.redo()); };
+  /** Undo/Redo ausführen; hat sich dabei die Größe geändert (Schritt resize), Auswahl verwerfen und neu einpassen */
+  function undoRedo(run: () => void): void {
+    const w = doc.width, h = doc.height;
+    run();
+    if (doc.width !== w || doc.height !== h) afterSizeChange();
+    panel.invalidate(); framesPanel.invalidate(); refresh(); scheduleSave();
+  }
   // Tastatur: Strg/Cmd+Z = Rückgängig, Strg/Cmd+Umschalt+Z oder Strg+Y = Wiederholen (wie die Buttons; gesperrte Buttons tun nichts)
   listen(document, 'keydown', e => {
     if (isTypingTarget(e.target as HTMLElement | null)) return;
@@ -933,6 +973,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const w = Math.round(+$<HTMLInputElement>('nw').value), h = Math.round(+$<HTMLInputElement>('nh').value);
     // Neu legt ein neues Projekt an (die Hülle entscheidet, wie); die Größe wird wie bisher geprüft
     try { new PixelDocument(w, h); } catch { alert('Größe muss zwischen 1 und 128 liegen.'); return; }
+    // Vorläufig (Task 4 ersetzt den Dialog): Inhalt behalten ändert die Leinwand des offenen Projekts
+    if ($<HTMLInputElement>('nkeep').checked) { resizeCanvas(w, h); return; }
     host.requestNewProject({ width: w, height: h });
   });
   $('export').onclick = async () => {

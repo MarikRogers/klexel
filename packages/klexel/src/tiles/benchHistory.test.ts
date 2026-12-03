@@ -278,3 +278,39 @@ describe('BenchHistory: Ebenen, Frames, Belegung', () => {
     expect(bh.currentLayout.slots[5]).toBeNull();
   });
 });
+
+describe('BenchHistory: Leinwandgröße im Blatt-Stapel', () => {
+  function open(sheet: PixelDocument, sheetHistory: History) {
+    const layout = wrapLayout({ tx: 0, ty: 0 });
+    const size = benchSize(layout, grid());
+    const bench = new PixelDocument(size.width, size.height);
+    fillBench(layout, grid(), sheet, bench);
+    return { bench, bh: new BenchHistory(bench, sheet, sheetHistory, layout, grid()) };
+  }
+
+  it('Undo hält vor einem resize an: Blattgröße bleibt, Werkbank passt weiter', () => {
+    const sheet = new PixelDocument(8, 8);
+    const sheetHistory = new History(sheet);
+    sheetHistory.resize(12, 8);
+    sheetHistory.begin(); sheetHistory.set(1, 1, R); sheetHistory.commit();
+    const { bh } = open(sheet, sheetHistory);
+    expect(bh.canUndo).toBe(true);
+    expect(bh.undo()).toBe(true); // Pixel-Schritt
+    expect(px(sheet, 1, 1)).toBe(0);
+    expect(bh.canUndo).toBe(false);
+    expect(bh.undo()).toBe(false);
+    expect(sheet.width).toBe(12);
+    expect(sheetHistory.canUndo).toBe(true); // nach dem Schließen wieder möglich
+  });
+
+  it('Redo hält vor einem resize an', () => {
+    const sheet = new PixelDocument(8, 8);
+    const sheetHistory = new History(sheet);
+    sheetHistory.resize(12, 8);
+    sheetHistory.undo();
+    const { bh } = open(sheet, sheetHistory);
+    expect(bh.canRedo).toBe(false);
+    expect(bh.redo()).toBe(false);
+    expect(sheet.width).toBe(8);
+  });
+});

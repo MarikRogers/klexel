@@ -120,21 +120,24 @@ export class BenchHistory extends History {
     return r;
   }
 
+  // Ein resize im Blatt-Stapel würde die Quellgröße unter der Werkbank ändern: davor anhalten
   override undo(): boolean {
+    if (this.sheetHistory.undoResizes) return false;
     const r = this.sheetHistory.undo();
     this.refill();
     return r;
   }
 
   override redo(): boolean {
+    if (this.sheetHistory.redoResizes) return false;
     const r = this.sheetHistory.redo();
     this.refill();
     return r;
   }
 
   override get strokeOpen(): boolean { return this.sheetHistory.strokeOpen; }
-  override get canUndo(): boolean { return this.sheetHistory.canUndo; }
-  override get canRedo(): boolean { return this.sheetHistory.canRedo; }
+  override get canUndo(): boolean { return this.sheetHistory.canUndo && !this.sheetHistory.undoResizes; }
+  override get canRedo(): boolean { return this.sheetHistory.canRedo && !this.sheetHistory.redoResizes; }
 
   // Ohne offene Änderung tun beide nichts; der Undo-Button ruft commitProps() vor jedem Undo
   override commitProps(): boolean { return this.sheetHistory.commitProps(); }

@@ -27,20 +27,31 @@ export class Viewport {
     | { kind: 'path'; points: Array<[number, number]> }
     | null = null;
   private floatOff: { pixels: Uint32Array; canvas: HTMLCanvasElement } | null = null;
-  private off: HTMLCanvasElement;
-  private offCtx: CanvasRenderingContext2D;
-  private img: ImageData;
-  private onionOff: Record<'prev' | 'next', { canvas: HTMLCanvasElement; img: ImageData }>;
+  private off!: HTMLCanvasElement;
+  private offCtx!: CanvasRenderingContext2D;
+  private img!: ImageData;
+  private onionOff!: Record<'prev' | 'next', { canvas: HTMLCanvasElement; img: ImageData }>;
+  /** Größe, für die die Puffer angelegt sind */
+  private bufW = 0;
+  private bufH = 0;
 
   constructor(private canvas: HTMLCanvasElement, private doc: PixelDocument) {
+    this.ensureBuffers();
+  }
+
+  /** Legt Offscreen-Canvas und ImageData neu an, wenn sich die Dokumentgröße geändert hat (Leinwand ändern, Undo/Redo). */
+  private ensureBuffers(): void {
+    const { width, height } = this.doc;
+    if (this.bufW === width && this.bufH === height) return;
+    this.bufW = width; this.bufH = height;
     this.off = document.createElement('canvas');
-    this.off.width = doc.width; this.off.height = doc.height;
+    this.off.width = width; this.off.height = height;
     this.offCtx = this.off.getContext('2d')!;
-    this.img = this.offCtx.createImageData(doc.width, doc.height);
+    this.img = this.offCtx.createImageData(width, height);
     const side = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = doc.width; canvas.height = doc.height;
-      return { canvas, img: canvas.getContext('2d')!.createImageData(doc.width, doc.height) };
+      canvas.width = width; canvas.height = height;
+      return { canvas, img: canvas.getContext('2d')!.createImageData(width, height) };
     };
     this.onionOff = { prev: side(), next: side() };
   }
@@ -86,6 +97,7 @@ export class Viewport {
     ctx.clearRect(0, 0, r.width, r.height);
     ctx.imageSmoothingEnabled = false;
 
+    this.ensureBuffers();
     const { width, height } = this.doc;
     const data = this.doc.composite();
     const px = this.img.data;
@@ -104,8 +116,10 @@ export class Viewport {
       ctx.fillRect(x + xx * cell, y + yy * cell, cell, cell);
     }
     ctx.restore();
-    if (this.onion?.prev) ctx.drawImage(this.tint('prev', this.onion.prev, 255, 80, 80), x, y, W, H);
-    if (this.onion?.next) ctx.drawImage(this.tint('next', this.onion.next, 80, 140, 255), x, y, W, H);
+    // Onion-Daten einer alten Größe (vor einem Größenwechsel) nicht zeichnen
+    const fits = (p: Uint32Array | null): p is Uint32Array => !!p && p.length === width * height;
+    if (fits(this.onion?.prev ?? null)) ctx.drawImage(this.tint('prev', this.onion!.prev!, 255, 80, 80), x, y, W, H);
+    if (fits(this.onion?.next ?? null)) ctx.drawImage(this.tint('next', this.onion!.next!, 80, 140, 255), x, y, W, H);
     ctx.drawImage(this.off, x, y, W, H);
     this.drawFloating(ctx, x, y);
 

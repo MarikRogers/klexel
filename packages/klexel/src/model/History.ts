@@ -130,6 +130,9 @@ export class History {
   get strokeOpen(): boolean { return this.current !== null; }
 
   get canUndo(): boolean { return this.undoStack.length > 0; }
+  /** Ändert der nächste Undo- bzw. Redo-Schritt die Leinwandgröße? (Die Werkbank hält davor an.) */
+  get undoResizes(): boolean { return this.undoStack[this.undoStack.length - 1]?.kind === 'resize'; }
+  get redoResizes(): boolean { return this.redoStack[this.redoStack.length - 1]?.kind === 'resize'; }
   get canRedo(): boolean { return this.redoStack.length > 0; }
 
   undo(): boolean {

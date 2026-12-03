@@ -115,20 +115,35 @@
 - Möglicherweise: `packages/klexel/src/ui/layersPanel.ts`, `packages/klexel/src/ui/framesPanel.ts`
 
 **Steps:**
-- [ ] **Durchsicht** aller Stellen, die `width`/`height` eines Dokuments zwischenspeichern:
+- [x] **Durchsicht** aller Stellen, die `width`/`height` eines Dokuments zwischenspeichern:
   - Viewport: Offscreen-Canvas und `ImageData`
   - Auswahl und Zwischenablage (die Zwischenablage hat ihre eigene Größe und darf bleiben)
   - Präzisionscursor, Lupe
   - Panel-Vorschaubilder
 
   Das Ergebnis kommt in den Commit-Text.
-- [ ] Viewport legt Puffer neu an, wenn die Dokumentgröße nicht mehr passt.
-- [ ] `klexel.ts`: Funktion `resizeCanvas(w, h, tile?)`:
+- [x] Viewport legt Puffer neu an, wenn die Dokumentgröße nicht mehr passt.
+- [x] `klexel.ts`: Funktion `resizeCanvas(w, h, tile?)`:
   - absetzen, aufheben, Stempeln beenden
   - `history.resize`; bei `tile` das Raster setzen
   - Präzisionscursor begrenzen, `view.fit()`, Panels invalidieren, speichern
-- [ ] Undo/Redo: Hat sich die Größe geändert, Auswahl aufheben und `view.fit()`.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] Undo/Redo: Hat sich die Größe geändert, Auswahl aufheben und `view.fit()`.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: Klexel 715 Tests (gesamt 1670), Typprüfung fehlerfrei.
+>
+> Durchsicht der Stellen mit gespeicherter Größe:
+> - **Viewport:** Offscreen-Canvas, `ImageData` und Onion-Puffer → `ensureBuffers()` legt sie bei jedem `render()` neu an, wenn die Größe nicht passt. Onion-Daten einer alten Größe werden nicht gezeichnet.
+> - **Auswahl:** Maske hat die alte Größe → wird verworfen. Die Zwischenablage hat eigene Größe und bleibt.
+> - **Präzisionscursor:** wird ins Bild begrenzt. Lupe, `fingerToCell`, Panels und Export lesen die Größe jeweils neu; Panels werden invalidiert.
+> - **Laufende Gesten** (Skalieren, Form, Stempelzug, Strich) werden vorher beendet bzw. verworfen.
+>
+> Abweichung/Ergänzung:
+> - **Werkbank:** Liegt ein `resize` oben im Blatt-Stapel, halten Undo/Redo in der Werkbank davor an (Buttons gesperrt), sonst würde sich die Quellgröße unter der Werkbank ändern. Dafür `History.undoResizes/redoResizes`. 2 Tests, Mutationsprüfung: Wegnehmen der Prüfung macht je einen Test rot.
+> - **`resizeCanvas`** gibt `'resized' | 'unchanged' | 'budget' | 'locked'` zurück. Gleiche Größe mit Kachel setzt nur das Raster.
+> - **Vorläufig** hat der bisherige Dialog „Neu" ein Kontrollkästchen „Inhalt behalten", das `resizeCanvas` aufruft. Task 4 ersetzt den Dialog.
+>
+> Im Browser geprüft (Playwright): 64×64 mit Pixeln bei (2,2), (40,30), (60,60) und Auswahl → 48×40: (60,60) weg, Puffer 48×40, Auswahl aufgehoben, Cursor (63,63) → (47,39), neu eingepasst. Undo → 64×64 mit allen Pixeln, Redo → 48×40. Mit Kachel 16×16 → 64×48, Raster an. In der Werkbank ist Undo gesperrt, Strg+Z ändert nichts. Nach Neuladen 64×48 mit Raster. Keine Seitenfehler.
 
 ### Task 4: Dialog „Neu"
 
