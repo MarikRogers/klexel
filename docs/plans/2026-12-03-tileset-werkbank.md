@@ -103,7 +103,7 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
 - Test: `packages/klexel/src/tiles/benchHistory.test.ts`
 
 **Steps:**
-- [ ] `class BenchHistory extends History`, Konstruktor `(bench, sheet, sheetHistory, layout, grid)`. Überschreibt:
+- [x] `class BenchHistory extends History`, Konstruktor `(bench, sheet, sheetHistory, layout, grid)`. Überschreibt:
   - `begin()`: die echte History beginnt. Der Strich gilt der aktiven Ebene und dem aktuellen Frame des Blatts.
   - `set(x, y, c)`:
     - Mit Quelle: `sheetHistory.set(sx, sy, c)`, dann alle Positionen aus `sameSource` im Werkbank-Cel auf `c`, `bench.touch`.
@@ -113,7 +113,7 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
   - `commit()`, `cancel()`, `dropLast()`, `undo()`, `redo()`, `canUndo`, `canRedo`, `strokeOpen`: delegieren an die echte History. Nach `cancel`, `dropLast`, `undo` und `redo` wird die Werkbank neu gefüllt (`refill()`).
   - Ebenen-, Frame- und Eigenschafts-Methoden werfen einen Fehler. Sie sind während der Werkbank gesperrt; ein versehentlicher Aufruf soll laut scheitern.
   - `refill()` öffentlich (ruft `fillBench`). `layout` lässt sich über `setLayout(layout)` tauschen (Nachbarn belegen).
-- [ ] Tests:
+- [x] Tests:
   - Strich über die Grenze zweier nicht benachbarter Quellen schreibt in beide Quellen, ein Undo-Schritt.
   - Wrap: ein Pixel erscheint in allen neun Plätzen.
   - `cancel` hinterlässt Blatt und Werkbank wie vorher.
@@ -122,8 +122,25 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
   - `FreehandStroke` mit Pixel-Perfect über eine Platzgrenze ergibt dasselbe Muster wie direkt im Blatt.
   - `undo`/`redo` füllen die Werkbank neu; `dropLast` nach einem Strich.
   - Gesperrte Ebene: `bench.drawBlockReason()` meldet `locked`.
-- [ ] Mutationsprüfung von Hand: Spiegeln entfernen bzw. Schreiben ohne Quelle ins Blatt umleiten, dann muss je ein Test rot werden.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] Mutationsprüfung von Hand: Spiegeln entfernen bzw. Schreiben ohne Quelle ins Blatt umleiten, dann muss je ein Test rot werden.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: 21 Tests in `benchHistory.test.ts`, alle grün (Klexel 667, gesamt 1622), Typprüfung fehlerfrei.
+>
+> Abweichungen vom Plan:
+> - `commit()` füllt die Werkbank ebenfalls neu, nicht nur `cancel`/`dropLast`/`undo`/`redo`: So verschwindet Gemaltes auf leeren Plätzen sofort nach dem Strich und täuscht keinen gespeicherten Inhalt vor.
+> - `set()` spiegelt nach jedem Schreibzugriff mit Quelle den **tatsächlichen Blatt-Wert**, auch ohne Änderung im Blatt. Anlass war die Mutationsprüfung: Ohne das liefen Blatt und Werkbank bei einem Fehler auseinander, und der Flood-Fill fand dasselbe Zielpixel endlos wieder; die Testsuite hing, statt rot zu werden. Ein eigener Test deckt diesen Fall jetzt ab (Blatt geändert ohne Neufüllen, Füllen terminiert).
+> - `commitProps`/`cancelProps` werfen nicht, sondern delegieren: Der Undo-Button ruft `commitProps()` vor jedem Undo.
+>
+> Mutationsprüfung von Hand, je mit 60-s-Zeitlimit: zehn Mutationen, jede macht mindestens einen Test rot, keine hängt:
+> - Spiegeln weg
+> - Schreiben ohne Quelle ins Blatt
+> - kein Neufüllen nach `commit`, `undo`, `redo`, `cancel` bzw. `dropLast`
+> - `unset` ohne Spiegeln
+> - lokale Startwerte weg
+> - falsche Ebene gespiegelt
+>
+> Für die letzte Mutation musste ich den Ebenen-Test um eine Prüfung während des Strichs ergänzen.
 
 ### Task 3: Werkbank-Modus im Hauptbild
 
