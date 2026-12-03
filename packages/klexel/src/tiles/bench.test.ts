@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  wrapLayout, neighborLayout, seamLayout, benchSize, benchSource, sameSource, fillBench, benchFits, selectedTile, emptyRects,
+  wrapLayout, neighborLayout, seamLayout, benchSize, benchSource, sameSource, fillBench, benchFits, selectedTile, emptyRects, pickerTile, slotAt, pickerScale,
   type BenchLayout,
 } from './bench';
 import { DEFAULT_TILE_GRID, type TileGrid } from './grid';
@@ -231,5 +231,50 @@ describe('emptyRects', () => {
       const n = rects.filter(r => bx >= r.x && bx < r.x + r.w && by >= r.y && by < r.y + r.h).length;
       expect(n).toBe(benchSource(l, grid({ ox: 2, oy: 1 }), 9, 7, bx, by) ? 0 : 1);
     }
+  });
+});
+
+describe('pickerTile', () => {
+  const g = grid();
+  it('Tipp-Koordinate im skalierten Mini-Blatt → Kachel', () => {
+    expect(pickerTile(g, 12, 8, 3, 0, 0)).toEqual({ tx: 0, ty: 0 });
+    expect(pickerTile(g, 12, 8, 3, 11.9, 0)).toEqual({ tx: 0, ty: 0 }); // Pixel 3
+    expect(pickerTile(g, 12, 8, 3, 12, 0)).toEqual({ tx: 1, ty: 0 }); // Pixel 4
+    expect(pickerTile(g, 12, 8, 3, 35.9, 23.9)).toEqual({ tx: 2, ty: 1 });
+  });
+  it('mit Versatz: angeschnittene Kachel links oben', () => {
+    expect(pickerTile(grid({ ox: 2 }), 12, 8, 1, 1, 0)).toEqual({ tx: -1, ty: 0 });
+  });
+  it('außerhalb des Bildes: null', () => {
+    expect(pickerTile(g, 12, 8, 3, -0.1, 0)).toBeNull();
+    expect(pickerTile(g, 12, 8, 3, 36, 0)).toBeNull();
+    expect(pickerTile(g, 12, 8, 3, 0, 24)).toBeNull();
+  });
+});
+
+describe('pickerScale', () => {
+  it('größte ganze Zahl, die passt, mindestens 1', () => {
+    expect(pickerScale(64, 32, 300, 300)).toBe(4);
+    expect(pickerScale(64, 32, 255, 300)).toBe(3);
+    expect(pickerScale(128, 128, 100, 100)).toBe(1);
+    expect(pickerScale(16, 16, 1000, 40)).toBe(2);
+  });
+});
+
+describe('slotAt', () => {
+  const g = grid();
+  it('Werkbank-Pixel → Platzindex', () => {
+    const l = wrapLayout({ tx: 0, ty: 0 });
+    expect(slotAt(l, g, 0, 0)).toBe(0);
+    expect(slotAt(l, g, 4, 4)).toBe(4);
+    expect(slotAt(l, g, 11, 4)).toBe(5);
+    expect(slotAt(l, g, 3, 11)).toBe(6);
+  });
+  it('außerhalb der Werkbank: null', () => {
+    const l = seamLayout({ tx: 0, ty: 0 }, { tx: 1, ty: 0 }, 'right');
+    expect(slotAt(l, g, 7, 3)).toBe(1);
+    expect(slotAt(l, g, 8, 0)).toBeNull();
+    expect(slotAt(l, g, 0, 4)).toBeNull();
+    expect(slotAt(l, g, -1, 0)).toBeNull();
   });
 });

@@ -7,6 +7,9 @@ export interface BenchBarDeps {
   getTitle(): string;
   getMode(): BenchMode;
   setMode(m: 'wrap' | 'neighbors'): void;
+  /** Plätze belegen: solange an, öffnet ein Tipp auf einen Platz das Mini-Blatt (nur Nachbarn) */
+  getAssigning(): boolean;
+  setAssigning(on: boolean): void;
   close(): void;
 }
 
@@ -27,6 +30,7 @@ export function createBenchBar(deps: BenchBarDeps): BenchBar {
       <button data-bench="wrap" title="Wrap: dieselbe Kachel 3×3">Wrap</button>
       <button data-bench="neighbors" title="Nachbarn: Kacheln ringsum">Nachbarn</button>
     </div>
+    <button data-bench="assign" title="Plätze belegen: Platz antippen, dann Kachel wählen" aria-pressed="false">Plätze</button>
     <button data-bench="done" class="benchbar-done" title="Werkbank schließen (Esc)">${ICON.check}<span>Fertig</span></button>`;
 
   const title = el.querySelector<HTMLElement>('.benchbar-title')!;
@@ -39,12 +43,17 @@ export function createBenchBar(deps: BenchBarDeps): BenchBar {
     const a = b.dataset.bench;
     if (a === 'done') deps.close();
     else if (a === 'wrap' || a === 'neighbors') deps.setMode(a);
+    else if (a === 'assign') deps.setAssigning(!deps.getAssigning());
   });
 
   function refresh(): void {
     const mode = deps.getMode();
     title.textContent = deps.getTitle();
     modes.hidden = mode === 'seam';
+    const assign = el.querySelector<HTMLButtonElement>('[data-bench=assign]')!;
+    assign.hidden = mode !== 'neighbors';
+    assign.classList.toggle('active', deps.getAssigning());
+    assign.setAttribute('aria-pressed', String(deps.getAssigning()));
     modeBtns.forEach(b => {
       const on = b.dataset.bench === mode;
       b.classList.toggle('active', on);

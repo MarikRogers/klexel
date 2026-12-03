@@ -126,3 +126,23 @@ export function emptyRects(layout: BenchLayout, grid: TileGrid, width: number, h
   });
   return out;
 }
+
+/** Kachel unter einer Tipp-Position im Mini-Blatt (Bildschirmpixel, Bild mit `scale` vergrößert); null außerhalb des Bildes. */
+export function pickerTile(grid: TileGrid, width: number, height: number, scale: number, px: number, py: number): TileRef | null {
+  const x = Math.floor(px / scale), y = Math.floor(py / scale);
+  if (x < 0 || y < 0 || x >= width || y >= height) return null;
+  const { col, row } = tileAt(grid, x, y);
+  return { tx: col, ty: row };
+}
+
+/** Vergrößerung des Mini-Blatts: größte ganze Zahl, bei der das Bild in maxW × maxH passt, mindestens 1. */
+export function pickerScale(width: number, height: number, maxW: number, maxH: number): number {
+  return Math.max(1, Math.floor(Math.min(maxW / width, maxH / height)));
+}
+
+/** Platzindex unter einem Werkbank-Pixel; null außerhalb der Werkbank. */
+export function slotAt(layout: BenchLayout, grid: TileGrid, bx: number, by: number): number | null {
+  const c = Math.floor(bx / grid.w), r = Math.floor(by / grid.h);
+  if (bx < 0 || by < 0 || c >= layout.cols || r >= layout.rows) return null;
+  return r * layout.cols + c;
+}

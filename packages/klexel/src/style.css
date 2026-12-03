@@ -237,6 +237,16 @@ dialog input[type=number] { width:5em; font-size:18px; }
 
 /* Kachel-Raster: Einstellungen */
 #tiles svg { display:block; }
+/* Mini-Blatt (Kachel wählen) */
+#tilePickDlg { width:min(92vw, 560px); padding:0; }
+#tilePickDlg::backdrop { background:rgba(0,0,0,.6); }
+#tilePickDlg .tp { padding:14px 16px; max-height:calc(100dvh - 40px); overflow:auto; display:flex; flex-direction:column; gap:10px; }
+#tilePickDlg h2 { margin:0; font-size:18px; }
+#tilePickDlg .tp-sheet { display:flex; justify-content:center; }
+#tilePickDlg canvas { display:block; cursor:pointer; touch-action:manipulation; border-radius:4px; }
+#tilePickDlg .tp-actions { display:flex; gap:8px; justify-content:flex-end; }
+#tilePickDlg .tp-actions button { min-height:44px; padding:0 14px; }
+#tilePickDlg [hidden] { display:none !important; }
 #tileDlg { width:min(92vw, 360px); padding:0; }
 #tileDlg::backdrop { background:rgba(0,0,0,.6); }
 #tileDlg .tg { padding:14px 16px; max-height:calc(100dvh - 40px); overflow-y:auto; display:flex; flex-direction:column; gap:10px; }

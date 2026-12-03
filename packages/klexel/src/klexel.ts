@@ -42,10 +42,11 @@ import type { AreaHost, AreaHandle } from '@suite/shared';
 import { isPaintTool, type PaintTool } from './tools/paintTools';
 import { snapMove, snapRect, snapResize } from './tiles/snap';
 import { tileTapAction, stampOrigin, tileKey, tilesAlong } from './tiles/tileOps';
-import { wrapLayout, neighborLayout, benchSize, benchFits, selectedTile, emptyRects, type BenchLayout, type TileRef } from './tiles/bench';
+import { wrapLayout, neighborLayout, benchSize, benchFits, selectedTile, emptyRects, slotAt, type BenchLayout, type TileRef } from './tiles/bench';
 import { BenchHistory } from './tiles/benchHistory';
 import type { TileGrid } from './tiles/grid';
 import { createBenchBar, type BenchMode } from './ui/benchBar';
+import { createTilePickerDialog } from './ui/tilePickerDialog';
 
 type ToolName = 'select' | 'pen' | 'eraser' | 'fill' | 'picker' | 'line' | 'rect' | 'ellipse';
 type ShapeTool = 'line' | 'rect' | 'ellipse';
@@ -280,6 +281,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   const BENCH_LOCKED = ['layersBtn', 'framesBtn', 'new', 'import', 'photo', 'consoleImport', 'share', 'export', 'tiles'];
   let bench: {
     hist: BenchHistory; grid: TileGrid; mode: BenchMode; tile: TileRef; partner: TileRef | null;
+    /** Plätze belegen statt malen (nur Nachbarn) */
+    assigning: boolean;
     sheetHistory: History; sheetView: Viewport; sheetCursor: [number, number]; resized: boolean;
   } | null = null;
 
@@ -291,6 +294,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     },
     getMode: () => bench?.mode ?? 'wrap',
     setMode: m => setBenchMode(m),
+    getAssigning: () => bench?.assigning ?? false,
+    setAssigning: on => { if (bench) { bench.assigning = on && bench.mode === 'neighbors'; refresh(); } },
     close: () => closeBench(),
   });
 
@@ -328,7 +333,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     benchDoc.tileGrid = { on: true, w: grid.w, h: grid.h, ox: 0, oy: 0, snap: 'off' };
     const hist = new BenchHistory(benchDoc, sheet, history, layout, grid);
     hist.refill();
-    bench = { hist, grid, mode, tile, partner, sheetHistory: history, sheetView: view, sheetCursor: [precision.cursor[0], precision.cursor[1]], resized: false };
+    bench = { hist, grid, mode, tile, partner, assigning: false, sheetHistory: history, sheetView: view, sheetCursor: [precision.cursor[0], precision.cursor[1]], resized: false };
     const showGrid = view.showGrid;
     doc = benchDoc; history = hist; view = new Viewport(canvas, benchDoc);
     view.showGrid = showGrid;
@@ -354,6 +359,29 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const layout = m === 'wrap' ? wrapLayout(bench.tile) : neighborLayout(bench.grid, bench.tile, sheet.width, sheet.height);
     bench.hist.setLayout(layout);
     bench.mode = m;
+    if (m !== 'neighbors') bench.assigning = false;
+    refresh();
+  }
+
+  // Nachbarn belegen: Tipp auf einen Platz öffnet das Mini-Blatt; die Mitte bleibt die bearbeitete Kachel
+  const tilePicker = createTilePickerDialog();
+  /** Laufender Tipp zum Belegen eines Platzes (Bildschirmkoordinaten beim Aufsetzen) */
+  let assignTap: { id: number; sx: number; sy: number } | null = null;
+  async function assignSlotAt(x: number, y: number): Promise<void> {
+    const b = bench;
+    if (!b) return;
+    const layout = b.hist.currentLayout;
+    const i = slotAt(layout, b.grid, x, y);
+    if (i === null) return;
+    if (i === Math.floor(layout.slots.length / 2)) { showToast('Die Mitte ist die bearbeitete Kachel'); return; }
+    const pick = await tilePicker.open({
+      doc: sheet, grid: b.grid, title: 'Kachel für diesen Platz', allowClear: true, mark: layout.slots[i],
+    });
+    // Inzwischen geschlossen oder umgeschaltet: nichts mehr ändern
+    if (!pick || bench !== b || b.hist.currentLayout !== layout) return;
+    const slots = [...layout.slots];
+    slots[i] = pick === 'clear' ? null : pick;
+    b.hist.setLayout({ ...layout, slots });
     refresh();
   }
 
@@ -637,6 +665,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const [cx, cy] = local(e);
     pointers.set(e.pointerId, { x: cx, y: cy });
     if (pointers.size === 2) {
+      assignTap = null;
       cancelStampStroke();
       endStroke(false); // zweiter Finger: laufenden Strich bzw. Form verwerfen
       precision.cancel();
@@ -646,6 +675,8 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       refresh(); return;
     }
     if (pointers.size > 2) return;
+    // Plätze belegen: erst beim Loslassen (Tipp), damit Loslassen und Klick nicht im Mini-Blatt landen
+    if (bench?.assigning) { assignTap = { id: e.pointerId, sx: cx, sy: cy }; return; }
     if (precisionActive()) { precision.down(cx, cy, e.timeStamp); return; }
     const [x, y] = view.toDoc(cx, cy);
     if (tool === 'select' && stamping) { stampDown(x, y); refresh(); return; }
@@ -702,6 +733,12 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (midPan && midPan.id === e.pointerId) { midPan = null; return; }
     if (!pointers.delete(e.pointerId)) return;
     if (pointers.size < 2) gesture = null;
+    if (assignTap?.id === e.pointerId) {
+      const t = assignTap; assignTap = null;
+      const [cx, cy] = local(e);
+      if (!exceedsTapThreshold(t.sx, t.sy, cx, cy)) { const [x, y] = view.toDoc(t.sx, t.sy); void assignSlotAt(x, y); }
+      return;
+    }
     if (precisionActive()) { const [cx, cy] = local(e); precision.up(cx, cy, e.timeStamp); return; }
     if (stampStroke) { stampUp(); refresh(); return; }
     if (selGesture) { selectionUp(); refresh(); return; }
@@ -709,7 +746,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (drawing) { endStroke(true); scheduleSave(); refresh(); }
   }
   canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', e => { cancelStampStroke(); precision.cancel(); endStroke(false); cancelShape(); cancelSelGesture(); release(e); refresh(); });
+  canvas.addEventListener('pointercancel', e => { assignTap = null; cancelStampStroke(); precision.cancel(); endStroke(false); cancelShape(); cancelSelGesture(); release(e); refresh(); });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     view.zoomAt(e.offsetX, e.offsetY, view.zoom + (e.deltaY < 0 ? 1 : -1)); refresh();

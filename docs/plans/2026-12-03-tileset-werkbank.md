@@ -207,15 +207,34 @@ Gemalt wird mit den normalen Werkzeugen über die Platzgrenzen hinweg. Die Pixel
 - Modify: `packages/klexel/src/style.css`
 
 **Steps:**
-- [ ] Reine Funktion `pickerTile(grid, width, height, scale, px, py)` → `TileRef | null` (Tipp-Koordinate im Mini-Blatt → Kachel; außerhalb des Bildes `null`), mit Tests.
-- [ ] `createTilePickerDialog()`:
+- [x] Reine Funktion `pickerTile(grid, width, height, scale, px, py)` → `TileRef | null` (Tipp-Koordinate im Mini-Blatt → Kachel; außerhalb des Bildes `null`), mit Tests.
+- [x] `createTilePickerDialog()`:
   - Modaler Dialog mit Canvas: Gesamtbild des Blatts (aktueller Frame), skaliert auf die größte ganze Zahl, die in den Dialog passt (mindestens 1), mit Kachel-Raster.
   - `open({ title, allowClear }): Promise<TileRef | 'clear' | null>`. Tipp auf eine Kachel wählt sie; Buttons „Platz leeren" (wenn erlaubt) und „Abbrechen".
-- [ ] Nachbarn-Modus: In der Werkbank-Leiste schaltet **Nachbarn** auf `neighborLayout` um, Wrap zurück auf `wrapLayout`.
+- [x] Nachbarn-Modus: In der Werkbank-Leiste schaltet **Nachbarn** auf `neighborLayout` um, Wrap zurück auf `wrapLayout`.
   - Zusätzlich ein Umschalter **Plätze**: Solange er aktiv ist, öffnet ein Tipp auf einen Platz das Mini-Blatt, statt zu malen. Die Mitte ist nicht umbelegbar.
   - Danach `setLayout` + `refill`.
-- [ ] Prüfen im Browser: Nachbarn → Platz rechts mit einer entfernten Kachel belegen → Strich über die Grenze Mitte|rechts → beide Quellkacheln im Blatt geändert, ein Undo-Schritt.
-- [ ] `npm test`, `npm run typecheck`, Commit.
+- [x] Prüfen im Browser: Nachbarn → Platz rechts mit einer entfernten Kachel belegen → Strich über die Grenze Mitte|rechts → beide Quellkacheln im Blatt geändert, ein Undo-Schritt.
+- [x] `npm test`, `npm run typecheck`, Commit.
+
+> Ergebnis 2026-12-03: Tests grün (Klexel 679, gesamt 1634; 6 neue für `pickerTile`, `pickerScale` und `slotAt`), Typprüfung fehlerfrei.
+>
+> Durchgang im Browser (Desktop 1000×800), 64×64, Raster 16, Punkte in (1,1) und (3,3), Werkbank auf (1,1):
+> - **Plätze** ist nur bei Nachbarn sichtbar.
+> - Tipp auf die Mitte zeigt den Hinweis „Die Mitte ist die bearbeitete Kachel", kein Dialog.
+> - Tipp auf den rechten Platz öffnet das Mini-Blatt; die aktuelle Belegung (2,1) ist markiert.
+> - Kachel (3,3) gewählt: Platz rechts = (3,3). „Platz leeren" für links unten: Platz leer und abgedunkelt.
+> - Esc im Mini-Blatt schließt nur den Dialog; Werkbank und Belegung bleiben.
+> - Linie über die Grenze Mitte|rechts: Im Blatt sind x 28–31/Zeile 20 in (1,1) und x 48–51/Zeile 52 in (3,3) gesetzt. Undo nimmt beides in einem Schritt zurück.
+> - Zurück zu Wrap: neun Mal (1,1), Plätze aus.
+>
+> Fehler beim Durchgang gefunden und behoben: Ein schnell erneut geöffnetes Mini-Blatt ging manchmal sofort wieder zu.
+> - Ursache: Das `close`-Ereignis des vorigen Schließens kommt asynchron, im Protokoll 8–13 ms nach dem Schließen. Das erneute Öffnen kam 3–15 ms danach, und der Handler hielt das alte Ereignis für ein Esc beim neuen Öffnen.
+> - Behebung: Der Handler beachtet `close` nur, wenn der Dialog wirklich geschlossen ist.
+> - Gegenprobe: Mit dem alten Handler scheiterte 1 von 6 Läufen, mit dem neuen bestanden 6 von 6.
+> - Zusätzlich gegen Durchklicken: Der Tipp auf einen Platz öffnet das Mini-Blatt erst beim Loslassen (unter der Tipp-Schwelle), und im Mini-Blatt zählt nur ein Klick, der dort auch begonnen hat. Ein zweiter Finger bricht den Tipp ab, Zoomen bleibt möglich.
+>
+> Hinweis zum Testen: Der Vite-Dev-Server hat Dateiänderungen zeitweise nicht bemerkt. Für verlässliche Läufe nach Änderungen den Server neu starten (`--force`).
 
 ### Task 5: Kachelmenü, Wrap-Vorschau und Naht-Werkbank
 
