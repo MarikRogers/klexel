@@ -1,4 +1,4 @@
-export type TileMenuChoice = 'bench' | 'wrap' | 'seamRight' | 'seamDown';
+export type TileMenuChoice = 'bench' | 'wrap' | 'seamRight' | 'seamDown' | 'blendRight' | 'blendDown';
 
 export interface TileMenuOptions {
   title: string;
@@ -6,7 +6,7 @@ export interface TileMenuOptions {
   benchFits: boolean;
 }
 
-/** Kachelmenü (Kontextmenü auf einer Kachel): Werkbank, Wrap-Vorschau, Naht rechts/unten. Ergebnis null = Abbrechen. */
+/** Kachelmenü (Kontextmenü auf einer Kachel): Werkbank, Wrap-Vorschau, Naht und Übergang rechts/unten. Ergebnis null = Abbrechen. */
 export function createTileMenu(): { open(o: TileMenuOptions): Promise<TileMenuChoice | null>; readonly isOpen: boolean } {
   const dlg = document.createElement('dialog');
   dlg.id = 'tileMenuDlg';
@@ -17,6 +17,8 @@ export function createTileMenu(): { open(o: TileMenuOptions): Promise<TileMenuCh
       <button type="button" data-tm="wrap">Wrap-Vorschau</button>
       <button type="button" data-tm="seamRight">Naht rechts mit …</button>
       <button type="button" data-tm="seamDown">Naht unten mit …</button>
+      <button type="button" data-tm="blendRight">Übergang rechts mit …</button>
+      <button type="button" data-tm="blendDown">Übergang unten mit …</button>
       <button type="button" data-tm="cancel" class="tm-cancel">Abbrechen</button>
     </div>`;
   document.getElementById('app')!.appendChild(dlg);
@@ -25,6 +27,13 @@ export function createTileMenu(): { open(o: TileMenuOptions): Promise<TileMenuCh
   const hint = dlg.querySelector<HTMLElement>('.tm-hint')!;
 
   let resolve: ((c: TileMenuChoice | null) => void) | null = null;
+  /**
+   * Nur Klicks zählen, deren Pointer im Menü gedrückt wurde: Nach langem Drücken auf der Fläche liefert das Loslassen
+   * einen nachgereichten Klick an derselben Stelle, und dort liegt jetzt ein Menüeintrag (geprüft mit Touch-Emulation
+   * in Chromium). Tastatur-Klicks (detail 0) zählen immer.
+   */
+  let downInside = false;
+  dlg.addEventListener('pointerdown', () => { downInside = true; });
   function finish(c: TileMenuChoice | null): void {
     const r = resolve;
     resolve = null;
@@ -35,6 +44,7 @@ export function createTileMenu(): { open(o: TileMenuOptions): Promise<TileMenuCh
   dlg.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b || b.disabled) return;
+    if (!downInside && e.detail !== 0) return;
     const a = b.dataset.tm;
     finish(a === 'cancel' ? null : (a as TileMenuChoice));
   });
@@ -44,6 +54,7 @@ export function createTileMenu(): { open(o: TileMenuOptions): Promise<TileMenuCh
   return {
     open(o) {
       if (resolve) finish(null);
+      downInside = false;
       title.textContent = o.title;
       benchBtn.disabled = !o.benchFits;
       hint.hidden = o.benchFits;
