@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_IMAGE_SIZE } from '@suite/shared'
 import { downscaleNearest, planReturn, RETURN_MAX_FRAMES, RETURN_MAX_SIZE } from './returnPlan'
 
 const opt = (scale: number, from: number, to: number) => ({ scale, from, to })
+/** Kantenlängen relativ zur Grenze, damit die Teiler unabhängig von ihrem Wert bleiben */
+const M = RETURN_MAX_SIZE
+const X2 = M + M / 2 // braucht Teiler 2
+const X3 = 2 * M + M / 4 // braucht Teiler 3
 
 describe('planReturn', () => {
   it('Grenzen spiegeln Klexel', () => {
-    expect(RETURN_MAX_SIZE).toBe(128)
+    expect(RETURN_MAX_SIZE).toBe(MAX_IMAGE_SIZE)
     expect(RETURN_MAX_FRAMES).toBe(64)
   })
 
@@ -13,14 +18,14 @@ describe('planReturn', () => {
     expect(planReturn(100, 100, 10, opt(1, 0, 9))).toEqual({ ok: true, width: 100, height: 100, frames: 10 })
   })
 
-  it('zu breit: 200x100 -> Teiler 2', () => {
-    const r = planReturn(200, 100, 10, opt(1, 0, 9))
+  it('zu breit: 1,5 × Grenze -> Teiler 2', () => {
+    const r = planReturn(X2, 100, 10, opt(1, 0, 9))
     expect(r).toEqual({ ok: false, reasons: ['too-wide'], suggestion: opt(2, 0, 9) })
   })
 
-  it('Grenze 128x128 passt, 129x128 nicht', () => {
-    expect(planReturn(128, 128, 1, opt(1, 0, 0)).ok).toBe(true)
-    const r = planReturn(129, 128, 1, opt(1, 0, 0))
+  it('Grenze MAX×MAX passt, (MAX+1)×MAX nicht', () => {
+    expect(planReturn(M, M, 1, opt(1, 0, 0)).ok).toBe(true)
+    const r = planReturn(M + 1, M, 1, opt(1, 0, 0))
     expect(r.ok).toBe(false)
     if (!r.ok) {
       expect(r.reasons).toEqual(['too-wide'])
@@ -29,7 +34,7 @@ describe('planReturn', () => {
   })
 
   it('zu hoch', () => {
-    const r = planReturn(100, 300, 1, opt(1, 0, 0))
+    const r = planReturn(100, X3, 1, opt(1, 0, 0))
     expect(r).toEqual({ ok: false, reasons: ['too-wide'], suggestion: opt(3, 0, 0) })
   })
 
@@ -48,7 +53,7 @@ describe('planReturn', () => {
   })
 
   it('beide Probleme', () => {
-    const r = planReturn(300, 100, 70, opt(1, 0, 69))
+    const r = planReturn(X3, 100, 70, opt(1, 0, 69))
     expect(r).toEqual({ ok: false, reasons: ['too-wide', 'too-many-frames'], suggestion: opt(3, 0, 63) })
   })
 
@@ -87,21 +92,21 @@ describe('planReturn', () => {
   })
 
   it('invalid mit gültigen Größen: Vollbereich-Bestfit', () => {
-    const r = planReturn(300, 100, 100, opt(0, 0, 9))
+    const r = planReturn(X3, 100, 100, opt(0, 0, 9))
     expect(r).toEqual({ ok: false, reasons: ['invalid'], suggestion: opt(3, 0, 63) })
   })
 
   it('Vorschlag besteht planReturn', () => {
-    for (const w of [1, 64, 128, 129, 255, 256, 257, 1000]) {
-      for (const h of [1, 100, 128, 129, 600]) {
+    for (const w of [1, 64, 128, 129, 255, 256, 257, 1000, 2000]) {
+      for (const h of [1, 100, 128, 129, 256, 257, 600]) {
         for (const n of [1, 10, 64, 65, 200]) {
           const r = planReturn(w, h, n, opt(1, 0, n - 1))
           if (r.ok) continue
           const again = planReturn(w, h, n, r.suggestion)
           expect(again.ok).toBe(true)
           if (again.ok) {
-            expect(again.width).toBeLessThanOrEqual(128)
-            expect(again.height).toBeLessThanOrEqual(128)
+            expect(again.width).toBeLessThanOrEqual(RETURN_MAX_SIZE)
+            expect(again.height).toBeLessThanOrEqual(RETURN_MAX_SIZE)
             expect(again.frames).toBeLessThanOrEqual(64)
           }
         }

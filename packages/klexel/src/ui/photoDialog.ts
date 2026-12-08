@@ -7,7 +7,7 @@ import { docHasContent } from '../photo/hasContent';
 import { showToast } from './toast';
 
 const MAX_DECODE = 4096; // längste Seite beim Dekodieren (Speicher auf dem Handy schonen)
-const MAX_WORK = 1024; // Arbeitskopie für die Vorschau: reicht für Ziele bis 128 und hält das Ziehen flüssig
+const MAX_WORK = 1024; // Arbeitskopie für die Vorschau: reicht für Ziele bis MAX_SIZE (256) und hält das Ziehen flüssig
 
 export interface PhotoDialogDeps {
   getDoc(): PixelDocument;

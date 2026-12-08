@@ -1,7 +1,8 @@
 // Planung der Rückgabe einer Animation an Klexel (rein, ohne DOM).
+import { MAX_IMAGE_SIZE } from '@suite/shared'
 
-/** Spiegelt MAX_SIZE von Klexel (Kantenlänge in Pixeln). */
-export const RETURN_MAX_SIZE = 128
+/** Größte Kantenlänge in Pixeln; dieselbe Grenze wie MAX_SIZE von Klexel. */
+export const RETURN_MAX_SIZE = MAX_IMAGE_SIZE
 /** Spiegelt MAX_FRAMES von Klexel. */
 export const RETURN_MAX_FRAMES = 64
 

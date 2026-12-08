@@ -5,6 +5,7 @@ import { readPico8, readPicotron, readConsoleFile, buildImportDoc, sheetLayout }
 import type { ExportPlan, PlanSprite } from './plan';
 import { PICO8 } from '../../palette/palettes';
 import { PICOTRON } from '../../palette/picotron';
+import { MAX_SIZE } from '../../model/Document';
 
 function sprite(index: number, size: number, fill: (i: number) => number): PlanSprite {
   const indices = new Uint8Array(size * size);
@@ -65,11 +66,13 @@ describe('Picotron-Import', () => {
     expect(doc.cel(1, doc.frames[1].id)![0]).toBe(PICOTRON[20]);
   });
 
-  it('Blatt-Modus passt in 128 und meldet abgeschnittene Sprites', () => {
-    const s = readPicotron(writePicotron(plan([sprite(200, 16, () => 1)]), 16));
+  it('Blatt-Modus passt in MAX_SIZE und meldet abgeschnittene Sprites', () => {
+    // 32er-Zellen: MAX_SIZE / 32 Spalten und Zeilen; die erste Nummer dahinter fällt weg
+    const per = MAX_SIZE / 32;
+    const s = readPicotron(writePicotron(plan([sprite(per * per, 32, () => 1)]), 32));
     const l = sheetLayout(s);
-    expect(l.width).toBeLessThanOrEqual(128);
-    expect(l.height).toBeLessThanOrEqual(128);
+    expect(l.width).toBeLessThanOrEqual(MAX_SIZE);
+    expect(l.height).toBeLessThanOrEqual(MAX_SIZE);
     expect(l.cut).toBe(1);
   });
 

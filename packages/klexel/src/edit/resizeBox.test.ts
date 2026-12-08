@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resizeBox, type Box, type HandleId } from './resizeBox';
+import { MAX_SIZE } from '../model/Document';
 
 const start: Box = { x: 10, y: 10, w: 20, h: 10 };
 const right = (b: Box) => b.x + b.w, bottom = (b: Box) => b.y + b.h;
@@ -38,9 +39,9 @@ describe('resizeBox: Ecken (proportional, Gegenecke fest)', () => {
     expect(resizeBox('se', start, -100, -100)).toEqual({ x: 10, y: 10, w: 2, h: 1 });
   });
 
-  it('never exceeds 128 on either side', () => {
+  it('never exceeds MAX_SIZE on either side', () => {
     const b = resizeBox('se', start, 500, 500);
-    expect(Math.max(b.w, b.h)).toBe(128);
+    expect(Math.max(b.w, b.h)).toBe(MAX_SIZE);
     expect(b.w / b.h).toBeCloseTo(2, 0);
   });
 });
@@ -73,8 +74,8 @@ describe('resizeBox: Balken (eine Achse, Gegenkante fest)', () => {
     expect(resizeBox('n', start, 0, 100).h).toBe(1);
   });
 
-  it('caps a bar at 128', () => {
-    expect(resizeBox('e', start, 999, 0).w).toBe(128);
+  it('caps a bar at MAX_SIZE', () => {
+    expect(resizeBox('e', start, 999, 0).w).toBe(MAX_SIZE);
   });
 });
 

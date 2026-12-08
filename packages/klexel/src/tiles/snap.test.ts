@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { snapMove, snapRect, snapResize, MAGNET_PX, MAGNET_MIN_DOC_PX } from './snap';
 import { DEFAULT_TILE_GRID, type TileGrid, type SnapMode } from './grid';
 import { resizeBox, type Box, type HandleId } from '../edit/resizeBox';
+import { MAX_SIZE } from '../model/Document';
 
 const grid = (snap: SnapMode, p: Partial<TileGrid> = {}): TileGrid => ({ ...DEFAULT_TILE_GRID, on: true, w: 16, h: 16, snap, ...p });
 const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
@@ -134,9 +135,9 @@ describe('snapResize', () => {
     const s = box(0, 0, 8, 4);
     expect(drag('se', 3, 0, grid('magnet'), 4, s)).toEqual(resizeBox('se', s, 3, 0));
   });
-  it('Obergrenze 128 bleibt', () => {
+  it('Obergrenze MAX_SIZE bleibt', () => {
     const r = drag('e', 500, 0, grid('hard', { w: 48, h: 48 }), 4, box(0, 0, 48, 48));
-    expect(r.w).toBeLessThanOrEqual(128);
-    expect(r.w).toBe(96);
+    expect(r.w).toBeLessThanOrEqual(MAX_SIZE);
+    expect(r.w).toBe(Math.floor(MAX_SIZE / 48) * 48);
   });
 });

@@ -3,7 +3,7 @@ import type { SourceService } from './sources';
 import type { ReturnRequest, ReturnResult } from './returnDoc';
 
 /** Größte Bildbreite/-höhe neuer Projekte (Klexel: MAX_SIZE). */
-export const MAX_IMAGE_SIZE = 128;
+export const MAX_IMAGE_SIZE = 256;
 
 /** Startwerte für ein neues Projekt (Größe, optional ein Bild, z. B. aus einem Link). */
 export interface NewProjectInit {

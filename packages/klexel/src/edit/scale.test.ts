@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { scaleFloating, MAX_SCALE_COLORS } from './scale';
 import type { Floating } from './SelectionSession';
+import { MAX_SIZE } from '../model/Document';
 
 const C: Record<string, number> = { R: 0xff0000ff, G: 0x00ff00ff, B: 0x0000ffff, W: 0xffffffff };
 
@@ -97,18 +98,18 @@ describe('scaleFloating: verkleinern', () => {
 });
 
 describe('scaleFloating: Grenzen', () => {
-  it('works down to 1x1 and up to 128x128', () => {
+  it('works down to 1x1 and up to MAX_SIZE', () => {
     const base = fl(['RG', 'BW']);
     expect(scaleFloating(base, 1, 1).pixels.length).toBe(1);
-    const big = scaleFloating(base, 128, 128);
-    expect(big.pixels.length).toBe(128 * 128);
-    expect(big.mask.length).toBe(128 * 128);
+    const big = scaleFloating(base, MAX_SIZE, MAX_SIZE);
+    expect(big.pixels.length).toBe(MAX_SIZE * MAX_SIZE);
+    expect(big.mask.length).toBe(MAX_SIZE * MAX_SIZE);
   });
 
-  it('throws a RangeError outside 1..128', () => {
+  it('throws a RangeError outside 1..MAX_SIZE', () => {
     const base = fl(['RG']);
     expect(() => scaleFloating(base, 0, 5)).toThrow(RangeError);
-    expect(() => scaleFloating(base, 129, 5)).toThrow(RangeError);
+    expect(() => scaleFloating(base, MAX_SIZE + 1, 5)).toThrow(RangeError);
     expect(() => scaleFloating(base, 5, 0)).toThrow(RangeError);
   });
 });

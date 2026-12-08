@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nextUntitledName, filterProjects, formatUpdated, parseSize, afterRemoveError, isOpenable, projectBadges, kindTitle, kindBadge, defaultNewKind, showKindChoice } from './listModel';
+import { MAX_IMAGE_SIZE } from '@suite/shared';
 import type { ProjectMeta } from '@suite/shared';
 
 const meta = (name: string): ProjectMeta => ({ id: name, kind: 'klexel', name, updatedAt: 0 });
@@ -39,14 +40,14 @@ describe('formatUpdated', () => {
 });
 
 describe('parseSize', () => {
-  it('ganze Zahlen 1..128', () => {
+  it('ganze Zahlen 1..MAX_IMAGE_SIZE', () => {
     expect(parseSize('32')).toBe(32);
     expect(parseSize('1')).toBe(1);
-    expect(parseSize('128')).toBe(128);
+    expect(parseSize(String(MAX_IMAGE_SIZE))).toBe(MAX_IMAGE_SIZE);
   });
   it('ungültig → null', () => {
     expect(parseSize('0')).toBeNull();
-    expect(parseSize('129')).toBeNull();
+    expect(parseSize(String(MAX_IMAGE_SIZE + 1))).toBeNull();
     expect(parseSize('')).toBeNull();
     expect(parseSize('abc')).toBeNull();
     expect(parseSize('3.5')).toBeNull();

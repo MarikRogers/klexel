@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { keepSize, cropRect, boxResize, resizePhoto, shrinkTo, type PhotoImage } from './resize';
+import { MAX_SIZE } from '../model/Document';
 
 function img(w: number, h: number, f: (x: number, y: number) => number): PhotoImage {
   const pixels = new Uint32Array(w * h);
@@ -16,8 +17,8 @@ describe('keepSize', () => {
   it('andere Seite ist mindestens 1', () => {
     expect(keepSize(8000, 10, 32)).toEqual({ width: 32, height: 1 });
   });
-  it('klemmt auf 1..128', () => {
-    expect(keepSize(10, 10, 500)).toEqual({ width: 128, height: 128 });
+  it('klemmt auf 1..MAX_SIZE', () => {
+    expect(keepSize(10, 10, 500)).toEqual({ width: MAX_SIZE, height: MAX_SIZE });
     expect(keepSize(1, 1, 0)).toEqual({ width: 1, height: 1 });
   });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resizeCel, tilesetSize, newImageFromInputs, resizeDefaults, newImageHint } from './resize';
 import { DEFAULT_TILE_GRID, type TileGrid } from '../tiles/grid';
+import { MAX_SIZE } from './Document';
 
 /** Cel w×h, Pixel (x,y) = Wert y*100 + x + 1 (nie 0) */
 function numbered(w: number, h: number): Uint32Array {
@@ -47,9 +48,11 @@ describe('tilesetSize', () => {
     expect(tilesetSize(16, 16, 8, 4)).toEqual({ width: 128, height: 64 });
     expect(tilesetSize(8, 12, 3, 5)).toEqual({ width: 24, height: 60 });
   });
-  it('null über 128 oder bei ungültigen Zahlen', () => {
-    expect(tilesetSize(16, 16, 9, 1)).toBeNull();
-    expect(tilesetSize(16, 16, 1, 9)).toBeNull();
+  it('null über MAX_SIZE oder bei ungültigen Zahlen', () => {
+    const over = Math.floor(MAX_SIZE / 16) + 1;
+    expect(tilesetSize(16, 16, over - 1, 1)).not.toBeNull();
+    expect(tilesetSize(16, 16, over, 1)).toBeNull();
+    expect(tilesetSize(16, 16, 1, over)).toBeNull();
     expect(tilesetSize(0, 16, 1, 1)).toBeNull();
     expect(tilesetSize(16, 16, 0, 1)).toBeNull();
     expect(tilesetSize(1.5, 16, 1, 1)).toBeNull();
@@ -68,9 +71,9 @@ describe('newImageFromInputs', () => {
   it('Leerzeichen am Rand sind erlaubt', () => {
     expect(newImageFromInputs(false, { ...size, w: ' 32 ' })).toEqual({ width: 32, height: 24 });
   });
-  it('ungültig: leer, gebrochen, negativ, 0, über 128, Buchstaben', () => {
-    for (const w of ['', '3.5', '-4', '0', '129', 'abc', '1e2']) expect(newImageFromInputs(false, { ...size, w })).toBeNull();
-    expect(newImageFromInputs(true, { ...size, cols: '9' })).toBeNull(); // 144 breit
+  it('ungültig: leer, gebrochen, negativ, 0, über MAX_SIZE, Buchstaben', () => {
+    for (const w of ['', '3.5', '-4', '0', String(MAX_SIZE + 1), 'abc', '1e2']) expect(newImageFromInputs(false, { ...size, w })).toBeNull();
+    expect(newImageFromInputs(true, { ...size, cols: String(MAX_SIZE / 16 + 1) })).toBeNull(); // eine Kachel zu breit
     expect(newImageFromInputs(true, { ...size, th: '' })).toBeNull();
   });
   it('im jeweils anderen Modus zählen die fremden Felder nicht', () => {
@@ -88,9 +91,11 @@ describe('resizeDefaults', () => {
   it('Raster an: Kachelgröße des Rasters, Anzahl aufgerundet', () => {
     expect(resizeDefaults(40, 20, grid({ on: true, w: 8, h: 6 }))).toEqual({ tileset: true, w: 40, h: 20, tw: 8, th: 6, cols: 5, rows: 4 });
   });
-  it('aufgerundet über 128: abgerundet', () => {
-    // 128 / 48 = 2,67 → 3 × 48 = 144 > 128 → 2
-    expect(resizeDefaults(128, 128, grid({ on: true, w: 48, h: 48 }))).toMatchObject({ cols: 2, rows: 2 });
+  it('aufgerundet über MAX_SIZE: abgerundet', () => {
+    // z. B. 256 / 48 = 5,33 → 6 × 48 = 288 > 256 → 5
+    const n = Math.floor(MAX_SIZE / 48);
+    expect(MAX_SIZE % 48).not.toBe(0);
+    expect(resizeDefaults(MAX_SIZE, MAX_SIZE, grid({ on: true, w: 48, h: 48 }))).toMatchObject({ cols: n, rows: n });
   });
   it('Kachel größer als das Bild: Anzahl 1', () => {
     expect(resizeDefaults(10, 10, grid({ on: true, w: 32, h: 32 }))).toMatchObject({ cols: 1, rows: 1 });

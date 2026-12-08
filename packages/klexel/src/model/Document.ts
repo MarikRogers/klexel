@@ -1,7 +1,7 @@
 import { MAX_IMAGE_SIZE, blendOver, compositeLayers, type Color } from '@suite/shared';
 import { DEFAULT_TILE_GRID, type TileGrid } from '../tiles/grid';
 
-/** Größte Bildbreite/-höhe; gemeinsam mit der Hülle festgelegt (128). */
+/** Größte Bildbreite/-höhe; gemeinsam mit der Hülle festgelegt (MAX_IMAGE_SIZE in @suite/shared). */
 export const MAX_SIZE = MAX_IMAGE_SIZE;
 export const MAX_LAYERS = 16;
 export const MAX_FRAMES = 64;

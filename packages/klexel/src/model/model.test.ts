@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { PixelDocument } from './Document';
+import { PixelDocument, MAX_SIZE } from './Document';
 import { History } from './History';
 
 describe('PixelDocument', () => {
   it('lehnt ungültige Größen ab', () => {
     expect(() => new PixelDocument(0, 8)).toThrow();
-    expect(() => new PixelDocument(129, 8)).toThrow();
+    expect(() => new PixelDocument(MAX_SIZE + 1, 8)).toThrow();
     expect(() => new PixelDocument(1.5, 8)).toThrow();
   });
   it('ignoriert Zugriffe außerhalb', () => {

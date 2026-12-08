@@ -1,4 +1,4 @@
-import type { PixelDocument } from '../model/Document';
+import { MAX_SIZE, type PixelDocument } from '../model/Document';
 import { buildImportDoc, readConsoleFile, sheetLayout, type ImportedSheet, type ImportMode } from '../export/console/import';
 import { PICO8 } from '../palette/palettes';
 import { PICOTRON } from '../palette/picotron';
@@ -53,7 +53,7 @@ export function createConsoleImportDialog(deps: ConsoleImportDeps): { open(file:
     warn.hidden = dropped === 0;
     if (dropped > 0) {
       warn.textContent = mode === 'sheet'
-        ? `⚠ ${dropped} Sprites passen nicht auf ein Bild (höchstens 128×128) und fehlen. „Sprites als Frames“ übernimmt mehr.`
+        ? `⚠ ${dropped} Sprites passen nicht auf ein Bild (höchstens ${MAX_SIZE}×${MAX_SIZE}) und fehlen. „Sprites als Frames“ übernimmt mehr.`
         : `⚠ Nur die ersten 64 Frames werden übernommen, ${dropped} Sprites fehlen.`;
     }
     draw(doc);

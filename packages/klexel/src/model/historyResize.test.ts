@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PixelDocument, MAX_PIXELS } from './Document';
+import { PixelDocument, MAX_PIXELS, MAX_SIZE } from './Document';
 import { History } from './History';
 
 const R = 0xff0000ff, G = 0x00ff00ff, B = 0x0000ffff;
@@ -114,7 +114,7 @@ describe('History.resize', () => {
   it('ungültige Größe oder offener Strich: false, Dokument unverändert', () => {
     const { doc, h } = setup(4, 4);
     expect(h.resize(0, 4)).toBe(false);
-    expect(h.resize(129, 4)).toBe(false);
+    expect(h.resize(MAX_SIZE + 1, 4)).toBe(false);
     expect(h.resize(2.5, 4)).toBe(false);
     h.begin(); h.set(0, 0, R);
     expect(h.resize(2, 2)).toBe(false);

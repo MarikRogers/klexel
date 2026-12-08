@@ -153,13 +153,13 @@ describe('klexelDescriptor.fromFrames', () => {
     expect([...doc.cel(doc.layers[0].id, doc.frames[0].id)!]).toEqual([0x112233ff, 0x112233ff, 0x112233ff, 0x112233ff]);
   });
 
-  it('Grenzen von Klexel: Größe 1..128, Frames 1..64, passende Pixelanzahl → RangeError', () => {
+  it('Grenzen von Klexel: Größe 1..MAX_SIZE, Frames 1..64, passende Pixelanzahl → RangeError', () => {
     const f = (w: number, h: number) => ({ name: '', pixels: px(w, h, 0) });
-    expect(() => d.fromFrames!({ name: 'a', width: 129, height: 2, fps: 8, frames: [f(129, 2)] })).toThrow(RangeError);
+    expect(() => d.fromFrames!({ name: 'a', width: MAX_SIZE + 1, height: 2, fps: 8, frames: [f(MAX_SIZE + 1, 2)] })).toThrow(RangeError);
     expect(() => d.fromFrames!({ name: 'a', width: 2, height: 0, fps: 8, frames: [] })).toThrow(RangeError);
     expect(() => d.fromFrames!({ name: 'a', width: 2, height: 2, fps: 8, frames: [] })).toThrow(RangeError);
     expect(() => d.fromFrames!({ name: 'a', width: 2, height: 2, fps: 8, frames: Array.from({ length: 65 }, () => f(2, 2)) })).toThrow(RangeError);
     expect(() => d.fromFrames!({ name: 'a', width: 2, height: 2, fps: 8, frames: [f(3, 2)] })).toThrow(RangeError);
-    expect(() => d.fromFrames!({ name: 'a', width: 128, height: 128, fps: 8, frames: Array.from({ length: 64 }, () => f(128, 128)) })).not.toThrow();
+    expect(() => d.fromFrames!({ name: 'a', width: MAX_SIZE, height: MAX_SIZE, fps: 8, frames: Array.from({ length: 64 }, () => f(MAX_SIZE, MAX_SIZE)) })).not.toThrow();
   });
 });

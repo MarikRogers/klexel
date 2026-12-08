@@ -1,3 +1,4 @@
+import { MAX_SIZE } from '../model/Document';
 import { TILE_PRESETS, parseTileGrid, type SnapMode, type TileGrid } from '../tiles/grid';
 
 export interface TileGridDialogDeps {
@@ -30,8 +31,8 @@ export function createTileGridDialog(deps: TileGridDialogDeps): { open(): void }
         ${TILE_PRESETS.map(n => `<button type="button" data-preset="${n}">${n}×${n}</button>`).join('')}
       </div>
       <div class="tg-grid">
-        <label>Breite <input type="number" inputmode="numeric" min="1" max="128" data-f="w" /></label>
-        <label>Höhe <input type="number" inputmode="numeric" min="1" max="128" data-f="h" /></label>
+        <label>Breite <input type="number" inputmode="numeric" min="1" max="${MAX_SIZE}" data-f="w" /></label>
+        <label>Höhe <input type="number" inputmode="numeric" min="1" max="${MAX_SIZE}" data-f="h" /></label>
         <label>Versatz X <input type="number" inputmode="numeric" min="0" data-f="ox" /></label>
         <label>Versatz Y <input type="number" inputmode="numeric" min="0" data-f="oy" /></label>
       </div>

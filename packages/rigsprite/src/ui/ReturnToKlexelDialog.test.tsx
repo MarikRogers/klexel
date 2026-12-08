@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReturnRequest } from '@suite/shared';
+import { RETURN_MAX_SIZE } from '../core/returnPlan';
 import { animationFrameSize } from '../core/animationFrames';
 import { createProject, type Project } from '../core/project';
 import { ANIMATION_TEMPLATES, applyAnimationTemplate } from '../core/templates/animations';
@@ -68,8 +69,10 @@ describe('returnDialogLogic', () => {
     expect(plan.ok).toBe(false);
     if (plan.ok) return;
     expect(warningText(size, opts, plan)).toBe(`${LIMIT_TEXT} (gewählt: Bild 300×100 Pixel, 80 Frames).`);
-    expect(LIMIT_TEXT).toBe('Zu groß für Klexel: höchstens 128×128 Pixel und 64 Frames');
-    expect(planFor(size, plan.suggestion)).toEqual({ ok: true, width: 100, height: 34, frames: 64 });
+    expect(LIMIT_TEXT).toBe(`Zu groß für Klexel: höchstens ${RETURN_MAX_SIZE}×${RETURN_MAX_SIZE} Pixel und 64 Frames`);
+    const s = Math.ceil(300 / RETURN_MAX_SIZE);
+    expect(plan.suggestion.scale).toBe(s);
+    expect(planFor(size, plan.suggestion)).toEqual({ ok: true, width: Math.ceil(300 / s), height: Math.ceil(100 / s), frames: 64 });
   });
 
   it('fps-Hinweis nur über 30 fps', () => {
@@ -122,8 +125,8 @@ describe('ReturnToKlexelDialog', () => {
     const suite = bridge();
     show(suite);
     const size = currentSize();
-    expect(size.height).toBeGreaterThan(128);
-    expect(screen.getByRole('alert').textContent).toContain('Zu groß für Klexel: höchstens 128×128 Pixel und 64 Frames');
+    expect(Math.max(size.width, size.height)).toBeGreaterThan(RETURN_MAX_SIZE);
+    expect(screen.getByRole('alert').textContent).toContain(`Zu groß für Klexel: höchstens ${RETURN_MAX_SIZE}×${RETURN_MAX_SIZE} Pixel und 64 Frames`);
     expect(createBtn().disabled).toBe(true);
     fireEvent.click(createBtn());
     expect(suite.returnToKlexel).not.toHaveBeenCalled();
@@ -141,8 +144,8 @@ describe('ReturnToKlexelDialog', () => {
     const req = vi.mocked(suite.returnToKlexel!).mock.calls[0][0];
     expect(req.width).toBe(Math.ceil(size.width / scale));
     expect(req.height).toBe(Math.ceil(size.height / scale));
-    expect(req.width).toBeLessThanOrEqual(128);
-    expect(req.height).toBeLessThanOrEqual(128);
+    expect(req.width).toBeLessThanOrEqual(RETURN_MAX_SIZE);
+    expect(req.height).toBeLessThanOrEqual(RETURN_MAX_SIZE);
     expect(req.frames).toHaveLength(64);
     expect(req.frames[0].pixels).toHaveLength(req.width * req.height); // herunterskaliert
   });

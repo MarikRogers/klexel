@@ -3,8 +3,17 @@ import { resizeCel } from './resize';
 
 interface Change { i: number; before: Color; after: Color }
 
+/** Höchstgröße des Undo-Verlaufs in Bytes (Schätzung über die gespeicherten Pixeldaten). */
+export const HISTORY_MAX_BYTES = 64 * 1024 * 1024;
+
+/**
+ * Pixeländerungen eines Strichs, kompakt: drei gleich lange Typed Arrays statt eines Objekts pro Pixel
+ * (12 Byte je Pixel statt grob 50–80 Byte für Objekt und Map-Eintrag).
+ */
+interface PixelChanges { index: Uint32Array; before: Uint32Array; after: Uint32Array }
+
 type Step =
-  | { kind: 'pixels'; layerId: number; frameId: number; changes: Change[] }
+  | { kind: 'pixels'; layerId: number; frameId: number; changes: PixelChanges }
   | { kind: 'add'; layer: Layer; index: number; prevActive: number }
   | { kind: 'remove'; layer: Layer; index: number; prevActive: number; nextActive: number }
   | { kind: 'move'; id: number; from: number; to: number }
@@ -19,6 +28,40 @@ type Step =
 
 /** Größe und alle Cels des Dokuments: Ebene → Frame → Cel */
 interface SizedCels { width: number; height: number; cels: Map<number, Map<number, Uint32Array>> }
+
+/** Pauschale für Schritte ohne Pixeldaten (Verwaltung, Namen, Eigenschaften). */
+const STEP_OVERHEAD = 64;
+
+const celBytes = (cels: Iterable<Uint32Array | undefined>): number => {
+  let n = 0;
+  for (const c of cels) if (c) n += c.byteLength;
+  return n;
+};
+
+const sizedBytes = (s: SizedCels): number => {
+  let n = 0;
+  for (const m of s.cels.values()) n += celBytes(m.values());
+  return n;
+};
+
+/** Geschätzter Speicherbedarf eines Schritts in Bytes (Pixeldaten, die der Schritt festhält). */
+function stepBytes(step: Step): number {
+  switch (step.kind) {
+    case 'pixels': return STEP_OVERHEAD + step.changes.index.byteLength * 3;
+    case 'add': case 'remove': return STEP_OVERHEAD + celBytes(step.layer.cels.values());
+    case 'merge': return STEP_OVERHEAD + celBytes(step.upper.cels.values()) + celBytes(step.lowerBefore.values()) + celBytes(step.lowerAfter.values());
+    case 'duplicateFrame': case 'removeFrame': return STEP_OVERHEAD + celBytes(step.cels.values());
+    case 'resize': return STEP_OVERHEAD + sizedBytes(step.before) + sizedBytes(step.after);
+    default: return STEP_OVERHEAD;
+  }
+}
+
+function packChanges(changes: Iterable<Change>, count: number): PixelChanges {
+  const index = new Uint32Array(count), before = new Uint32Array(count), after = new Uint32Array(count);
+  let k = 0;
+  for (const ch of changes) { index[k] = ch.i; before[k] = ch.before; after[k] = ch.after; k++; }
+  return { index, before, after };
+}
 
 function snapshot(l: LayerProps): LayerProps {
   return { name: l.name, visible: l.visible, locked: l.locked, opacity: l.opacity };
@@ -36,14 +79,43 @@ export class History {
   private currentFrameId = 0;
   private pendingProps: { id: number; before: LayerProps } | null = null;
 
-  constructor(private doc: PixelDocument, private limit = 100) {}
+  /** Summe der Schrittgrößen über Undo- und Redo-Liste */
+  private bytes = 0;
+  /**
+   * Größe je Schritt, beim ersten Zählen festgehalten: 'add'/'remove' verweisen auf eine lebende Ebene, deren
+   * Cels sich noch ändern können; so bleibt die Summe beim Ab- und Zuzählen stimmig.
+   */
+  private sizes = new WeakMap<Step, number>();
+
+  private sizeOf(step: Step): number {
+    let n = this.sizes.get(step);
+    if (n === undefined) { n = stepBytes(step); this.sizes.set(step, n); }
+    return n;
+  }
+
+  /**
+   * limit = höchste Schrittzahl, maxBytes = Höchstgröße in Bytes (Undo + Redo). Die ältesten Undo-Schritte fallen
+   * heraus, bis beides passt; der neueste Schritt bleibt immer erhalten, auch wenn er allein größer ist.
+   */
+  constructor(private doc: PixelDocument, private limit = 100, private maxBytes = HISTORY_MAX_BYTES) {}
 
   /** Was der letzte push() verändert hat, damit dropLast() den Zustand davor wiederherstellen kann. */
-  private lastPush: { step: Step; redo: Step[]; evicted: Step | undefined } | null = null;
+  private lastPush: { step: Step; redo: Step[]; evicted: Step[] } | null = null;
+
+  /** Geschätzter Speicherbedarf des Verlaufs in Bytes (Undo + Redo). */
+  get byteSize(): number { return this.bytes; }
 
   private push(step: Step): void {
+    // Die Redo-Liste verfällt; dropLast() kann sie zurückholen, solange lastPush sie hält
+    for (const r of this.redoStack) this.bytes -= this.sizeOf(r);
     this.undoStack.push(step);
-    const evicted = this.undoStack.length > this.limit ? this.undoStack.shift() : undefined;
+    this.bytes += this.sizeOf(step);
+    const evicted: Step[] = [];
+    while (this.undoStack.length > 1 && (this.undoStack.length > this.limit || this.bytes > this.maxBytes)) {
+      const old = this.undoStack.shift()!;
+      this.bytes -= this.sizeOf(old);
+      evicted.push(old);
+    }
     this.lastPush = { step, redo: this.redoStack, evicted };
     this.redoStack = [];
   }
@@ -79,12 +151,12 @@ export class History {
 
   /** Schließt den Strich ab; true, wenn ein Undo-Schritt entstanden ist (nicht bei leerem Strich). */
   commit(): boolean {
-    const changes = this.current ? [...this.current.values()] : [];
+    const current = this.current;
     const layerId = this.currentLayerId;
     const frameId = this.currentFrameId;
     this.current = null;
-    if (changes.length === 0) return false;
-    this.push({ kind: 'pixels', layerId, frameId, changes });
+    if (!current || current.size === 0) return false;
+    this.push({ kind: 'pixels', layerId, frameId, changes: packChanges(current.values(), current.size) });
     return true;
   }
 
@@ -120,9 +192,13 @@ export class History {
     const last = this.lastPush;
     if (this.current || !last || this.undoStack[this.undoStack.length - 1] !== last.step) return false;
     this.undoStack.pop();
+    this.bytes -= this.sizeOf(last.step);
     this.apply(last.step, 'undo');
     this.redoStack = last.redo;
-    if (last.evicted) this.undoStack.unshift(last.evicted);
+    for (const r of last.redo) this.bytes += this.sizeOf(r);
+    // Zurückgeholte Schritte können die Grenzen kurz überschreiten; der nächste push() räumt wieder auf
+    this.undoStack.unshift(...last.evicted);
+    for (const e of last.evicted) this.bytes += this.sizeOf(e);
     this.lastPush = null;
     return true;
   }
@@ -355,7 +431,8 @@ export class History {
       case 'pixels': {
         if (!doc.getLayer(step.layerId) || doc.frameIndex(step.frameId) < 0) return;
         const cel = doc.ensureCel(step.layerId, step.frameId);
-        for (const ch of step.changes) cel[ch.i] = undo ? ch.before : ch.after;
+        const { index } = step.changes, values = undo ? step.changes.before : step.changes.after;
+        for (let k = 0; k < index.length; k++) cel[index[k]] = values[k];
         doc.setCurrentFrame(step.frameId);
         doc.touch(step.frameId);
         return;
