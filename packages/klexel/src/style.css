@@ -354,4 +354,11 @@ dialog input[type=number] { width:5em; font-size:18px; }
 .brush[hidden] { display:none; }
 .brush input { width:90px; }
 .brush output { min-width:1.5em; }
+
+/* Farben der Auswahl (Modus „Farben“): eigene Reihe über der Palette */
+.selcolors { display:flex; align-items:center; gap:6px; }
+.selcolors[hidden] { display:none; }
+.selcolors-label { font-size:12px; opacity:.8; flex:none; }
+.selcolors .swatches { flex:1; min-width:0; font-size:12px; }
+#selbar .selbar-text { font-size:12px; }
 }
