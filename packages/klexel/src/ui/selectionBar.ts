@@ -21,6 +21,14 @@ export interface SelectionBarDeps {
   hasTile(): boolean;
   /** Button „Kachel…“: Werkbank bzw. Kachelmenü für die gewählte Kachel */
   openTile(): void;
+  /** true, wenn das Kachel-Raster an ist (dann gibt es den Umschalter „Kachel“) */
+  hasGrid(): boolean;
+  /** Kachel-Auswahl: Tipp wählt Kachel, Aufziehen/Verschieben/Stempeln rasten ein. Aus: pixelgenau frei. */
+  getTileSelect(): boolean;
+  setTileSelect(on: boolean): void;
+  /** Farben der Auswahl in einer eigenen Reihe zeigen und austauschen */
+  getColors(): boolean;
+  setColors(on: boolean): void;
   onChange(): void;
 }
 
@@ -62,6 +70,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
         `<button data-mode="${m}" title="${label}" aria-label="${label}">${text}</button>`).join('')}
     </div>
     <button data-wandall title="Alle Farben" aria-label="Alle Farben" class="selbar-wandall" hidden>Alle<br>Farben</button>
+    <button data-tilesel title="Kachel-Auswahl: Tippen wählt ganze Kacheln, Einrasten am Raster" aria-label="Kachel-Auswahl" aria-pressed="false" class="selbar-text" hidden>Kachel</button>
     </div>
     <div class="selbar-group selbar-actions">
       ${btn('all', 'Alles auswählen', ICON.selAll)}
@@ -72,6 +81,7 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
       ${btn('duplicate', 'Duplizieren', ICON.duplicateSel)}
       <button data-stamp title="Stempeln" aria-label="Stempeln" aria-pressed="false">${ICON.stamp}</button>
       <button data-tile title="Kachel… (Werkbank)" aria-label="Kachel…" class="selbar-tile" hidden>${ICON.bench}</button>
+      <button data-colors title="Farben der Auswahl austauschen" aria-label="Farben der Auswahl" aria-pressed="false" class="selbar-text">Farben</button>
       ${btn('delete', 'Löschen', ICON.trash)}
       ${btn('flipH', 'Horizontal spiegeln', ICON.flipH)}
       ${btn('flipV', 'Vertikal spiegeln', ICON.flipV)}
@@ -114,6 +124,11 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
     } else if (b.hasAttribute('data-tile')) {
       deps.openTile();
       return; // openTile aktualisiert selbst
+    } else if (b.hasAttribute('data-tilesel')) {
+      session.commit();
+      deps.setTileSelect(!deps.getTileSelect());
+    } else if (b.hasAttribute('data-colors')) {
+      deps.setColors(!deps.getColors());
     } else if (b.hasAttribute('data-stamp')) {
       deps.setStamping(!deps.getStamping());
     } else if (b.hasAttribute('data-wandall')) {
@@ -155,6 +170,14 @@ export function createSelectionBar(deps: SelectionBarDeps): SelectionBar {
     stamp.disabled = !s.clip;
     stamp.classList.toggle('active', deps.getStamping());
     stamp.setAttribute('aria-pressed', String(deps.getStamping()));
+    const tileSel = el.querySelector<HTMLButtonElement>('[data-tilesel]')!;
+    tileSel.hidden = s.isFloating || !deps.hasGrid();
+    tileSel.classList.toggle('active', deps.getTileSelect());
+    tileSel.setAttribute('aria-pressed', String(deps.getTileSelect()));
+    const colors = el.querySelector<HTMLButtonElement>('[data-colors]')!;
+    colors.disabled = !s.hasSelection;
+    colors.classList.toggle('active', deps.getColors() && s.hasSelection);
+    colors.setAttribute('aria-pressed', String(deps.getColors() && s.hasSelection));
     el.querySelector<HTMLButtonElement>('[data-tile]')!.hidden = s.isFloating || !deps.hasTile();
     const commit = act('commit');
     const wasHidden = commit.hidden;

@@ -49,6 +49,7 @@ import {
 } from './tiles/bench';
 import { BenchHistory } from './tiles/benchHistory';
 import type { TileGrid } from './tiles/grid';
+import { selectionColors, recolorSelection } from './edit/recolor';
 import { createBenchBar, type BenchMode } from './ui/benchBar';
 import { createBlendBar } from './ui/blendBar';
 import { blendSeam, maxBlendWidth, type BlendOptions } from './tiles/blend';
@@ -116,6 +117,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
         <button id="custom" title="Eigene Farbe">🎨</button>
         <input id="colorInput" type="color" hidden />
       </div>
+      <div class="selcolors" id="selColors" hidden><span class="selcolors-label">Auswahl</span><div class="swatches" id="selSwatches"></div></div>
       <div class="swatches" id="swatches"></div>
     </div>
     <input id="file" type="file" accept="image/png" hidden />
@@ -143,6 +145,15 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
   let selMode: 'replace' | 'add' | 'subtract' = 'replace';
   let selShape: 'rect' | 'lasso' | 'wand' = 'rect';
   let wandAll = false;
+  /** Kachel-Auswahl (Umschalter „Kachel“): Tipp wählt Kachel, Einrasten. Aus (Vorgabe): Teilbereiche pixelgenau frei. */
+  let tileSelect = false;
+  /** Raster für Aufziehen, Verschieben und Skalieren der Auswahl: ohne Kachel-Auswahl kein Einrasten */
+  const selGrid = (): TileGrid => (tileSelect ? doc.tileGrid : { ...doc.tileGrid, snap: 'off' });
+  /** Raster fürs Stempeln: ohne Kachel-Auswahl mittig unter den Finger, wie ohne Raster */
+  const stampGrid = (): TileGrid => (tileSelect ? doc.tileGrid : { ...doc.tileGrid, on: false });
+  /** Modus „Farben“: Farben der Auswahl als eigene Reihe; recolorFrom ist die angetippte Farbe, die ersetzt werden soll */
+  let colorsMode = false;
+  let recolorFrom: Color | null = null;
 
   // Schwebende Auswahl absetzen (ein Undo-Schritt) und speichern
   function settleSelection(): void {
@@ -213,7 +224,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     stamping = on;
     if (on) {
       cancelSelGesture();
-      showToast(doc.tileGrid.on ? 'Stempeln: auf Kacheln tippen' : 'Stempeln: antippen, wo der Inhalt hin soll');
+      showToast(stampGrid().on ? 'Stempeln: auf Kacheln tippen' : 'Stempeln: antippen, wo der Inhalt hin soll');
     }
     refresh();
   }
@@ -227,21 +238,22 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const r = session.stampBegin();
     if (r === 'locked' || r === 'hidden') { showToast(r === 'locked' ? 'Ebene gesperrt' : 'Ebene ausgeblendet'); return; }
     if (r !== 'ok') { setStamping(false); return; }
-    stampStroke = { keys: new Set([tileKey(doc.tileGrid, x, y)]), x, y };
+    stampStroke = { keys: new Set([tileKey(stampGrid(), x, y)]), x, y };
     stampHere(x, y);
   }
 
   function stampHere(x: number, y: number): void {
     const clip = session.clip!;
-    const o = stampOrigin(doc.tileGrid, x, y, clip.w, clip.h);
+    const o = stampOrigin(stampGrid(), x, y, clip.w, clip.h);
     session.stampAt(o.x, o.y);
   }
 
   function stampMove(x: number, y: number): void {
-    if (!stampStroke || !STAMP_DRAG || !doc.tileGrid.on) return;
+    const grid = stampGrid();
+    if (!stampStroke || !STAMP_DRAG || !grid.on) return;
     // Alle Kacheln seit dem letzten Event, damit ein schneller Zug keine überspringt; jede Kachel nur einmal
-    for (const [px, py] of tilesAlong(doc.tileGrid, stampStroke.x, stampStroke.y, x, y)) {
-      const k = tileKey(doc.tileGrid, px, py);
+    for (const [px, py] of tilesAlong(grid, stampStroke.x, stampStroke.y, x, y)) {
+      const k = tileKey(grid, px, py);
       if (stampStroke.keys.has(k)) continue;
       stampStroke.keys.add(k);
       stampHere(px, py);
@@ -267,6 +279,19 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     setStamping: on => setStamping(on),
     hasTile: () => selectionTile() !== null,
     openTile: () => openTileFromSelection(),
+    hasGrid: () => sheet.tileGrid.on && !bench,
+    getTileSelect: () => tileSelect,
+    setTileSelect: on => {
+      tileSelect = on; cancelSelGesture();
+      showToast(on ? 'Kachel-Auswahl: Tippen wählt Kacheln, Einrasten am Raster' : 'Freie Auswahl: Teilbereiche pixelgenau');
+      refresh();
+    },
+    getColors: () => colorsMode,
+    setColors: on => {
+      colorsMode = on; recolorFrom = null;
+      if (on) showToast('Farbe der Auswahl antippen, dann die neue Farbe wählen');
+      refresh();
+    },
     getPasteCenter: () => {
       const r = canvas.getBoundingClientRect();
       const [x, y] = view.toDoc(r.width / 2, r.height / 2);
@@ -587,6 +612,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     panel.refresh();
     framesPanel.refresh();
     selectionBar.refresh();
+    renderSelColors();
     precisionBar.refresh();
   }
 
@@ -602,9 +628,52 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       const b = document.createElement('button');
       b.className = 'swatch' + (c === color ? ' active' : '');
       b.style.background = toCss(c);
-      b.onclick = () => { color = c; renderSwatches(); scheduleSave(); };
+      b.onclick = () => { color = c; renderSwatches(); scheduleSave(); if (recolorFrom !== null) applyRecolor(c); };
       box.appendChild(b);
     });
+  }
+
+  // ---- Farben der Auswahl austauschen ----
+  const colorsVisible = () => colorsMode && tool === 'select' && !bench && session.hasSelection;
+
+  /** Reihe mit den Farben der Auswahl (aktive Ebene, aktueller Frame; schwebend: die schwebenden Pixel) */
+  function renderSelColors(): void {
+    const row = $('selColors');
+    const show = colorsVisible();
+    row.hidden = !show;
+    if (!show) { recolorFrom = null; return; }
+    const f = session.floating;
+    const colors = f ? selectionColors(f.pixels, f.mask) : selectionColors(doc.cel(doc.activeId, doc.currentFrameId), session.selection!.mask);
+    if (recolorFrom !== null && !colors.includes(recolorFrom)) recolorFrom = null;
+    const box = $('selSwatches'); box.innerHTML = '';
+    if (!colors.length) { box.textContent = 'keine Farben'; return; }
+    for (const c of colors) {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (c === recolorFrom ? ' active' : '');
+      b.style.background = toCss(c);
+      b.title = c === recolorFrom ? 'Wird ersetzt – jetzt Zielfarbe in der Palette wählen' : 'Diese Farbe ersetzen';
+      b.setAttribute('aria-pressed', String(c === recolorFrom));
+      b.onclick = () => {
+        recolorFrom = recolorFrom === c ? null : c;
+        if (recolorFrom !== null) showToast('Jetzt die neue Farbe in der Palette wählen');
+        refresh();
+      };
+      box.appendChild(b);
+    }
+  }
+
+  /** Ersetzt recolorFrom in der Auswahl durch `to` (ein Undo-Schritt); die neue Farbe bleibt zum Weitertauschen gewählt. */
+  function applyRecolor(to: Color): void {
+    const from = recolorFrom;
+    if (from === null || !session.hasSelection) return;
+    const r = doc.drawBlockReason();
+    if (r) { showToast(r === 'locked' ? 'Ebene gesperrt' : 'Ebene ausgeblendet'); return; }
+    session.commit(); // schwebende Auswahl erst absetzen, dann in der Ebene tauschen
+    const sel = session.selection;
+    if (!sel) return;
+    const n = recolorSelection(history, doc.cel(doc.activeId, doc.currentFrameId), sel.mask, doc.width, from, to);
+    if (n) { recolorFrom = to; scheduleSave(); }
+    refresh();
   }
 
   // ---- Eingabe: 1 Finger zeichnen, 2 Finger Pinch/Pan ----
@@ -684,7 +753,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     if (g.kind === 'scale') {
       // Einrasten nach resizeBox; die Prüfung „unverändert → noch nicht anheben" läuft auf der gerasteten Box
       const raw = resizeBox(g.handle, g.start, (sx - g.sx) / view.zoom, (sy - g.sy) / view.zoom);
-      const box = snapResize(g.handle, g.start, raw, doc.tileGrid, view.zoom);
+      const box = snapResize(g.handle, g.start, raw, selGrid(), view.zoom);
       if (!g.base) {
         if (box.x === g.start.x && box.y === g.start.y && box.w === g.start.w && box.h === g.start.h) return;
         const r = session.beginScale();
@@ -717,11 +786,11 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       return;
     }
     if (g.kind === 'rect') {
-      g.x1 = x; g.y1 = y; view.selectionPreview = { kind: 'rect', ...snapRect(g, doc.tileGrid, view.zoom) };
+      g.x1 = x; g.y1 = y; view.selectionPreview = { kind: 'rect', ...snapRect(g, selGrid(), view.zoom) };
       return;
     }
     // Ziel immer aus der Wunschposition (Start + Fingerweg), nicht aus der gerasteten Zwischenlage: kein Drift
-    const target = snapMove({ ...g.box, x: g.box.x + x - g.x0, y: g.box.y + y - g.y0 }, doc.tileGrid, view.zoom);
+    const target = snapMove({ ...g.box, x: g.box.x + x - g.x0, y: g.box.y + y - g.y0 }, selGrid(), view.zoom);
     const cur = selectionBox();
     if (!cur) return;
     const dx = target.x - cur.x, dy = target.y - cur.y;
@@ -747,7 +816,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     const g = selGesture; selGesture = null; view.selectionPreview = null;
     if (!g || g.kind === 'scale') return;
     if (g.kind === 'pending') {
-      if (selShape === 'rect' && doc.tileGrid.on) { tileTap(g.x, g.y); return; }
+      if (selShape === 'rect' && doc.tileGrid.on && tileSelect) { tileTap(g.x, g.y); return; }
       const k = classifyGesture(selShape, selMode, g.inside, false);
       if (k === 'wand') { wandSelect(session, doc, g.x, g.y, wandAll, selMode); scheduleSave(); }
       else if (k === 'deselect') { session.deselect(); scheduleSave(); }
@@ -760,7 +829,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
       return;
     }
     if (g.kind !== 'rect') return;
-    const r = snapRect(g, doc.tileGrid, view.zoom);
+    const r = snapRect(g, selGrid(), view.zoom);
     session.select(Selection.rect(doc.width, doc.height, r.x0, r.y0, r.x1, r.y1), selMode);
     scheduleSave();
   }
@@ -1039,6 +1108,7 @@ export function mountKlexel(root: HTMLElement, host: AreaHost): AreaHandle<Saved
     color = fromHex((e.target as HTMLInputElement).value);
     if (!palette.includes(color)) palette = [color, ...palette.slice(0, 15)];
     renderSwatches(); scheduleSave();
+    if (recolorFrom !== null) applyRecolor(color);
   };
   const newImageDlg = createNewImageDialog({
     getSize: () => ({ width: sheet.width, height: sheet.height }),
